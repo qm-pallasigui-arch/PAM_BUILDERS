@@ -21,7 +21,7 @@ import {
 } from "../../components/ui/dialog";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
-import { latestProgress, projectStatusLabel, formatCurrency } from "../../portal/utils";
+import { projectProgressSummary, projectStatusLabel, formatCurrency } from "../../portal/utils";
 
 export function ProjectsList() {
   const {content}=useWebsiteContent();
@@ -144,16 +144,7 @@ export function ProjectsList() {
                 <p className="text-xs text-gray-500">{p.category??'General'}</p>
                 <dl className="grid grid-cols-2 gap-3 py-3"><div className="col-span-2"><dt className="text-xs text-gray-500">Budget</dt><dd className="text-xl font-semibold">{formatCurrency(p.budget)}</dd></div><div><dt className="text-xs text-gray-500">Client</dt><dd className="font-medium break-words">{p.client||'Not set'}</dd></div><div><dt className="text-xs text-gray-500">Location</dt><dd className="font-medium break-words">{p.location||'Not set'}</dd></div></dl>
                 <div className="pt-2">
-                  <div className="flex justify-between text-xs text-gray-500 mb-1">
-                    <span>Approved progress</span>
-                    <span>{latestProgress(p.id, reports)}%</span>
-                  </div>
-                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-orange-500"
-                      style={{ width: `${latestProgress(p.id, reports)}%` }}
-                    />
-                  </div>
+                  <p className="text-sm text-gray-600">{projectProgressSummary(p, reports)}</p>
                 </div>
               </CardContent>
             </Card>

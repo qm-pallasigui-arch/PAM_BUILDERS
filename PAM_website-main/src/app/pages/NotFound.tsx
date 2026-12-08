@@ -1,44 +1,22 @@
-import { Link } from "react-router";
-import { HardHat, Home, ArrowLeft } from "lucide-react";
-import { Button } from "../components/ui/button";
-
+﻿import { Link } from "react-router";
 export function NotFound() {
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4">
-      <div className="text-center max-w-lg">
-        {/* Icon */}
-        <div className="inline-flex items-center justify-center w-24 h-24 bg-orange-100 text-orange-600 rounded-full mb-8">
-          <HardHat className="h-12 w-12" />
-        </div>
-
-        {/* Error Code */}
-        <h1 className="text-8xl font-bold text-orange-600 mb-4">404</h1>
-
-        {/* Message */}
-        <h2 className="text-2xl font-semibold text-gray-900 mb-4">
-          Page Not Found
-        </h2>
-        <p className="text-gray-600 mb-8">
-          Looks like this page is still under construction.
-          The page you're looking for doesn't exist or may have been moved.
+    <section className="site-section">
+      <div className="site-container">
+        <p className="site-eyebrow">404 / Page not found</p>
+        <h1>Let’s get you back on track.</h1>
+        <p className="site-prose mt-6">
+          This page may have moved, or the address may be incorrect.
         </p>
-
-        {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link to="/">
-            <Button className="bg-orange-600 hover:bg-orange-700 w-full sm:w-auto">
-              <Home className="mr-2 h-4 w-4" />
-              Back to Home
-            </Button>
+        <div className="flex flex-wrap gap-3 mt-8">
+          <Link className="site-button" to="/">
+            Back to Home
           </Link>
-          <Link to="/contact">
-            <Button variant="outline" className="w-full sm:w-auto">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Contact Us
-            </Button>
+          <Link className="site-button site-button-secondary" to="/contact">
+            Contact PAM
           </Link>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

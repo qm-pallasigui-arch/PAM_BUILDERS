@@ -1,0 +1,52 @@
+import seed from "../portal/initialContent.json";
+import type { WebsiteContent, WebsiteProject } from "../portal/content";
+
+// Legacy sample entries may still exist in an already seeded database.
+export function isSampleProject(
+  project: Pick<WebsiteProject, "id" | "title" | "description">,
+) {
+  return seed.projects.some(
+    (sample) =>
+      sample.id === project.id &&
+      sample.title === project.title &&
+      sample.description === project.description,
+  );
+}
+
+export function publicAsset(url: string) {
+  return /^\/api\/portal\/assets\/\d+$/.test(url) ? url : "";
+}
+
+export function preparePublicContent(content: WebsiteContent): WebsiteContent {
+  return {
+    ...content,
+    projects: content.projects
+      .filter(
+        (project) => project.published !== false && !isSampleProject(project),
+      )
+      .map((project) => ({ ...project, image: publicAsset(project.image) })),
+    leadership: content.leadership.map((person) => ({
+      ...person,
+      image: publicAsset(person.image),
+      experience: /^\d+\+ years (in construction|in project management)$/.test(
+        person.experience,
+      )
+        ? ""
+        : person.experience,
+    })),
+    contact: {
+      ...content.contact,
+      cards: content.contact.cards.map((card) => ({
+        ...card,
+        note: card.note === "We'll respond within 24 hours" ? "" : card.note,
+      })),
+      emergency: {
+        ...content.contact.emergency,
+        enabled:
+          content.contact.emergency.enabled &&
+          content.contact.emergency.description !==
+            "We offer 24/7 emergency response for urgent construction issues",
+      },
+    },
+  };
+}

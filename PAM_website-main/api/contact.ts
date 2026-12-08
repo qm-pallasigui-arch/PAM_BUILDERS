@@ -175,7 +175,7 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    await resend.emails.send({
+    const delivery = await resend.emails.send({
       from: `${FROM_NAME} <${FROM_EMAIL}>`,
       to: RECEIVING_EMAIL,
       replyTo: safeEmail, // So you can reply directly to the client
@@ -218,6 +218,10 @@ export default async function handler(req: any, res: any) {
       `,
     });
 
+    if (delivery.error) {
+      console.error("Contact email delivery failed:", delivery.error.name);
+      return res.status(502).json({ error: "Failed to send email. Please try again." });
+    }
     return res.status(200).json({ success: true });
   } catch (error) {
     console.error("Resend error:", error);

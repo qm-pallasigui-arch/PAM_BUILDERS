@@ -1,284 +1,311 @@
+﻿import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 import { useWebsiteContent } from "../portal/content";
-import { ContactInfoCard, phoneHref } from "../components/ContentCards";
-import { useState } from "react";
-import { Phone, Send } from "lucide-react";
-import { Button } from "../components/ui/button";
-import { Card, CardContent } from "../components/ui/card";
-import { Input } from "../components/ui/input";
-import { Textarea } from "../components/ui/textarea";
-import { Label } from "../components/ui/label";
-import { toast } from "sonner";
+import { phoneHref } from "../components/ContentCards";
+import { WebsiteIntro } from "../components/WebsiteSections";
+import { services } from "../website/services";
 
 export function Contact() {
   const { content } = useWebsiteContent();
   const contact = content.contact;
-  const [formData, setFormData] = useState({
+  const [params] = useSearchParams();
+  const requestedService = params.get("service") ?? "";
+  const projectReference = params.get("project") ?? "";
+  const options = [
+    ...new Set([
+      ...services.map((service) => service.title),
+      ...contact.projectTypes,
+      "Not sure yet",
+    ]),
+  ];
+  const selectedService = options.includes(requestedService)
+    ? requestedService
+    : "";
+  const [form, setForm] = useState({
     name: "",
     email: "",
     phone: "",
-    projectType: "",
-    message: "",
+    projectType: selectedService,
+    message: projectReference
+      ? `I'm interested in a project similar to ${projectReference}.\n\n`
+      : "",
   });
-
-  // Honeypot: invisible to real users, bots fill it automatically — used to block spam silently
   const [honeypot, setHoneypot] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [phoneError, setPhoneError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    // client-side phone validation before submitting
-    const phoneDigits = (formData.phone || "").replace(/\D/g, "");
-    if (!phoneDigits) {
-      setPhoneError("Phone number is required");
-      toast.error("Please enter a valid phone number.");
+  const [submitting, setSubmitting] = useState(false);
+  const [phoneError, setPhoneError] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+  const feedback = useRef<HTMLDivElement>(null);
+  const phoneInput = useRef<HTMLInputElement>(null);
+  const lock = useRef(false);
+  useEffect(() => {
+    setForm((current) => ({ ...current, projectType: selectedService }));
+  }, [selectedService]);
+  useEffect(() => {
+    if (error || success) feedback.current?.focus();
+  }, [error, success]);
+  const phoneMessage = (value: string) => {
+    const digits = value.replace(/\D/g, "");
+    return digits.length >= 7 && digits.length <= 15
+      ? ""
+      : "Enter a phone number with 7–15 digits.";
+  };
+  const change = (key: keyof typeof form, value: string) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    setSuccess(false);
+  };
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (lock.current) return;
+    const invalid = phoneMessage(form.phone);
+    setPhoneError(invalid);
+    if (invalid) {
+      phoneInput.current?.focus();
       return;
     }
-    if (phoneDigits.length < 7 || phoneDigits.length > 15) {
-      setPhoneError("Enter a valid phone number (7–15 digits)");
-      toast.error("Please enter a valid phone number.");
+    setError("");
+    setSuccess(false);
+    if (import.meta.env.MODE === "demo") {
+      setError(
+        "This preview does not send inquiries. Your details are still here; use the phone or email links to contact PAM directly.",
+      );
       return;
     }
-
-    setIsSubmitting(true);
-
+    lock.current = true;
+    setSubmitting(true);
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...formData, honeypot }),
+        body: JSON.stringify({
+          ...form,
+          phone: form.phone.replace(/\D/g, ""),
+          honeypot,
+        }),
       });
-
-      // Some endpoints return an empty body or plain text. Safely handle that.
-      const text = await response.text();
-      let data: any = {};
-      try {
-        data = text ? JSON.parse(text) : {};
-      } catch (parseErr) {
-        // Not JSON — preserve raw text under `message`
-        data = { message: text };
-      }
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || "Something went wrong.");
-      }
-
-      toast.success("Message sent successfully. Thank you for contacting us.");
-      setFormData({
+      const result = await response.json().catch(() => null);
+      if (!response.ok || result?.success !== true)
+        throw new Error(
+          "We couldn’t confirm delivery. Your details have been kept. Please try again or contact us by phone or email.",
+        );
+      setSuccess(true);
+      setForm({
         name: "",
         email: "",
         phone: "",
-        projectType: "",
+        projectType: selectedService,
         message: "",
       });
       setHoneypot("");
-    } catch (err: any) {
-      toast.error(
-        err.message || "Failed to send. Please try again or call us directly.",
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Unable to send your inquiry. Please try again or contact us directly.",
       );
     } finally {
-      setIsSubmitting(false);
+      lock.current = false;
+      setSubmitting(false);
     }
   };
-
-  const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
-  ) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // allow only digits; strip all non-digit characters
-    const raw = e.target.value || "";
-    const digits = raw.replace(/\D/g, "");
-    setFormData({ ...formData, phone: digits });
-
-    // basic validation: require 7-15 digits
-    if (!digits) {
-      setPhoneError("Phone number is required");
-    } else if (digits.length < 7 || digits.length > 15) {
-      setPhoneError("Enter a valid phone number (7–15 digits)");
-    } else {
-      setPhoneError(null);
-    }
-  };
-
   return (
     <div>
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-orange-600 to-orange-700 text-white py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-4xl md:text-5xl mb-6">{contact.title}</h1>
-          <p className="text-xl text-orange-100 max-w-3xl mx-auto">
-            {contact.intro}
-          </p>
-        </div>
-      </section>
-
-      {/* Contact Content */}
-      <section className="py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            {/* Contact Form */}
-            <div className="min-w-0">
-              <Card>
-                <CardContent className="p-5 sm:p-8">
-                  <h2 className="text-2xl font-semibold mb-6">
-                    {contact.formTitle}
-                  </h2>
-                  <form onSubmit={handleSubmit} className="space-y-6">
-                    {/* Honeypot field — hidden from humans, traps bots */}
-                    <div
-                      style={{
-                        position: "absolute",
-                        left: "-9999px",
-                        opacity: 0,
-                        pointerEvents: "none",
+      <WebsiteIntro eyebrow="Contact PAM" title="Let’s discuss your project.">
+        <p>
+          Tell us about your property, the work you have in mind, and your
+          preferred timeline. You don’t need a finished plan to start a
+          conversation.
+        </p>
+      </WebsiteIntro>
+      <section className="site-section">
+        <div className="site-container grid lg:grid-cols-[1.4fr_1fr] gap-12 lg:gap-20">
+          <div>
+            <h2 className="mb-4">Start with the details.</h2>
+            <p className="text-stone-600 mb-8">
+              After receiving your inquiry, the team can follow up to clarify
+              the scope and discuss the next steps. All fields below are
+              required.
+            </p>
+            {(error || success) && (
+              <div
+                ref={feedback}
+                tabIndex={-1}
+                role={error ? "alert" : "status"}
+                className={`mb-6 border-l-4 p-5 ${error ? "border-red-700 bg-red-50 text-red-900" : "border-green-700 bg-green-50 text-green-900"}`}
+              >
+                {error ||
+                  "Your inquiry has been sent. Thank you for sharing your plans with PAM Builders."}
+              </div>
+            )}
+            <form className="site-form space-y-6" onSubmit={submit}>
+              <div className="absolute -left-[9999px]" aria-hidden="true">
+                <label htmlFor="website">Leave this blank</label>
+                <input
+                  id="website"
+                  value={honeypot}
+                  onChange={(event) => setHoneypot(event.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+              </div>
+              <fieldset disabled={submitting} className="space-y-6">
+                <div className="grid sm:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="name">Full name</label>
+                    <input
+                      id="name"
+                      name="name"
+                      autoComplete="name"
+                      required
+                      maxLength={120}
+                      value={form.name}
+                      onChange={(event) => change("name", event.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="email">Email address</label>
+                    <input
+                      id="email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      required
+                      maxLength={254}
+                      value={form.email}
+                      onChange={(event) => change("email", event.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="phone">Phone number</label>
+                    <input
+                      ref={phoneInput}
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      required
+                      maxLength={30}
+                      placeholder="09XX XXX XXXX"
+                      value={form.phone}
+                      aria-invalid={!!phoneError}
+                      aria-describedby={phoneError ? "phone-error" : undefined}
+                      onBlur={() =>
+                        setPhoneError(
+                          form.phone ? phoneMessage(form.phone) : "",
+                        )
+                      }
+                      onChange={(event) => {
+                        change("phone", event.target.value);
+                        setPhoneError("");
                       }}
-                      aria-hidden="true"
+                    />
+                    {phoneError && (
+                      <p id="phone-error" role="alert" className="text-sm mt-2">
+                        {phoneError}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor="projectType">Service or project type</label>
+                    <select
+                      id="projectType"
+                      name="projectType"
+                      required
+                      value={form.projectType}
+                      onChange={(event) =>
+                        change("projectType", event.target.value)
+                      }
                     >
-                      <label htmlFor="website">Leave this blank</label>
-                      <input
-                        id="website"
-                        name="website"
-                        type="text"
-                        tabIndex={-1}
-                        autoComplete="off"
-                        value={honeypot}
-                        onChange={(e) => setHoneypot(e.target.value)}
-                      />
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-6">
-                      <div>
-                        <Label htmlFor="name">Full Name *</Label>
-                        <Input
-                          id="name"
-                          name="name"
-                          value={formData.name}
-                          onChange={handleChange}
-                          required
-                          placeholder="Juan dela Cruz"
-                          className="mt-1"
-                        />
-                        {/* REPLACE: update placeholder to a locally familiar name if preferred */}
-                      </div>
-                      <div>
-                        <Label htmlFor="email">Email Address *</Label>
-                        <Input
-                          id="email"
-                          name="email"
-                          type="email"
-                          value={formData.email}
-                          onChange={handleChange}
-                          required
-                          placeholder="juan@example.com"
-                          className="mt-1"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-6">
-                      <div>
-                        <Label htmlFor="phone">Phone Number *</Label>
-                        <Input
-                          id="phone"
-                          name="phone"
-                          type="tel"
-                          inputMode="numeric"
-                          pattern="\d*"
-                          value={formData.phone}
-                          onChange={handlePhoneChange}
-                          required
-                          placeholder="09123456789"
-                          className="mt-1"
-                        />
-                        {phoneError && (
-                          <p className="text-sm text-red-600 mt-1">
-                            {phoneError}
-                          </p>
-                        )}
-                      </div>
-                      <div>
-                        <Label htmlFor="projectType">Project Type *</Label>
-                        <select
-                          id="projectType"
-                          name="projectType"
-                          value={formData.projectType}
-                          onChange={handleChange}
-                          required
-                          className="mt-1 w-full h-10 px-3 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-600"
-                        >
-                          <option value="">Select a project type</option>
-                          {contact.projectTypes.map((type) => (
-                            <option key={type} value={type}>
-                              {type}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="message">Project Details *</Label>
-                      <Textarea
-                        id="message"
-                        name="message"
-                        value={formData.message}
-                        onChange={handleChange}
-                        required
-                        rows={6}
-                        placeholder="Tell us about your project, timeline, and any specific requirements..."
-                        className="mt-1"
-                      />
-                    </div>
-
-                    <Button
-                      type="submit"
-                      size="lg"
-                      disabled={isSubmitting}
-                      className="w-full bg-orange-600 hover:bg-orange-700 disabled:opacity-60"
-                    >
-                      {isSubmitting ? "Sending..." : "Send Message"}
-                      {!isSubmitting && <Send className="ml-2 h-5 w-5" />}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Contact Information */}
-            <div className="grid min-w-0 content-start gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                      <option value="">Choose a service</option>
+                      {options.map((option) => (
+                        <option key={option}>{option}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="message">Tell us about your project</label>
+                  <textarea
+                    id="message"
+                    name="message"
+                    required
+                    maxLength={4000}
+                    rows={6}
+                    aria-describedby="message-help"
+                    value={form.message}
+                    onChange={(event) => change("message", event.target.value)}
+                  />
+                  <p id="message-help" className="text-sm text-stone-600 mt-2">
+                    Include the site location, type of work, and any timeline or
+                    budget you have in mind.
+                  </p>
+                </div>
+                <p className="text-sm text-stone-600">
+                  Please include contact details we can use to respond to this
+                  inquiry.
+                </p>
+                <button
+                  type="submit"
+                  className="site-button w-full sm:w-auto"
+                  disabled={submitting}
+                  aria-busy={submitting}
+                >
+                  {submitting ? "Sending inquiry…" : "Send Project Inquiry"}
+                </button>
+              </fieldset>
+            </form>
+          </div>
+          <aside className="border-t-2 border-[#b48b20] pt-6">
+            <p className="site-eyebrow">Prefer a conversation?</p>
+            <h2 className="mb-8">Reach us directly.</h2>
+            <div className="divide-y divide-stone-200">
               {contact.cards.map((card) => (
-                <ContactInfoCard key={card.id} card={card} />
+                <section className="py-5 first:pt-0" key={card.id}>
+                  <h3 className="mb-3">{card.title}</h3>
+                  {card.lines.map((line, index) =>
+                    card.kind === "phone" ? (
+                      <a
+                        className="block py-2 underline underline-offset-4"
+                        key={index}
+                        href={phoneHref(line)}
+                      >
+                        {line}
+                      </a>
+                    ) : card.kind === "email" ? (
+                      <a
+                        className="block py-2 underline underline-offset-4 break-words"
+                        key={index}
+                        href={`mailto:${line}`}
+                      >
+                        {line}
+                      </a>
+                    ) : (
+                      <p className="text-stone-600" key={index}>
+                        {line}
+                      </p>
+                    ),
+                  )}
+                  {card.note && (
+                    <p className="text-sm text-stone-600 mt-2">{card.note}</p>
+                  )}
+                </section>
               ))}
             </div>
-          </div>
+          </aside>
         </div>
       </section>
-
-      {/* Emergency Contact */}
       {contact.emergency.enabled && (
-        <section className="bg-orange-600 text-white py-12">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <h2 className="text-2xl md:text-3xl mb-4">
-              {contact.emergency.title}
-            </h2>
-            <p className="text-lg text-orange-100 mb-6">
-              {contact.emergency.description}
-            </p>
-            {/* REPLACE: your actual phone number in the href below */}
-            <a href={phoneHref(contact.emergency.phone)}>
-              <Button
-                size="lg"
-                variant="outline"
-                className="bg-white text-orange-600 hover:bg-gray-100 border-white"
-              >
-                <Phone className="mr-2 h-5 w-5" />
-                {contact.emergency.phone}
-              </Button>
+        <section className="site-section site-cta">
+          <div className="site-container">
+            <h2>{contact.emergency.title}</h2>
+            <p className="mt-4">{contact.emergency.description}</p>
+            <a
+              className="site-button mt-6"
+              href={phoneHref(contact.emergency.phone)}
+            >
+              {contact.emergency.phone}
             </a>
           </div>
         </section>

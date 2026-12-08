@@ -42,3 +42,10 @@ export function projectStatusLabel(status: Project["status"]): string {
       return "Completed";
   }
 }
+
+/** Status and report measurements are separate; missing reports are not 0% progress. */
+export function projectProgressSummary(project: Pick<Project, "id" | "status">, reports: ProgressReport[]): string {
+  if (project.status === "completed") return "Project completed";
+  const latest = reports.filter(report => report.projectId === project.id && (!report.approvalStatus || report.approvalStatus === "approved")).sort((a, b) => b.id - a.id)[0];
+  return latest ? `${latest.percentComplete}% approved progress` : "No approved progress report";
+}

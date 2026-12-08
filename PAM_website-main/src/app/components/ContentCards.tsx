@@ -19,19 +19,11 @@ export function LeadershipCard({
             alt={member.name}
             className="mx-auto mb-4 h-24 w-24 rounded-full object-cover"
           />
-        ) : (
-          <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-3xl font-semibold text-white">
-            {member.name
-              .split(" ")
-              .filter(Boolean)
-              .map((n) => n[0])
-              .join("")}
-          </div>
-        )}
+        ) : null}
         <h3 className="mb-1 break-words text-xl font-semibold">
           {member.name}
         </h3>
-        <p className="mb-2 text-orange-600 font-medium">{member.role}</p>
+        <p className="mb-2 text-stone-600 font-medium">{member.role}</p>
         <p className="whitespace-pre-line text-sm text-gray-600">
           {member.experience}
         </p>

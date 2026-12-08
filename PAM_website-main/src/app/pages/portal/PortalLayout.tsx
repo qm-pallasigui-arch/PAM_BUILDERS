@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router";
 import {
-  HardHat,
   LayoutDashboard,
   FolderKanban,
   ClipboardList,
@@ -18,6 +17,8 @@ import { usePortalData } from "../../portal/data";
 import { PortalDataBoundary } from "../../portal/ContentState";
 import { useAuth } from "../../portal/auth";
 import { Button } from "../../portal/Button";
+import { BrandLogo } from "../../components/BrandLogo";
+import { PortalNavigationEffects } from "../../components/PortalNavigationEffects";
 import type { Role } from "../../portal/types";
 
 interface NavItem {
@@ -63,12 +64,14 @@ export function PortalLayout() {
 
   const SidebarContent = () => (
     <>
-      <div className="flex items-center gap-2 px-4 h-16 border-b border-gray-800">
-        <HardHat className="h-7 w-7 text-orange-500" />
-        <span className="text-white font-semibold">PAM Builders Portal</span>
+      <div className="flex shrink-0 items-center px-4 h-20 border-b border-stone-300">
+        <Link to="/portal/dashboard" onClick={() => setMobileNavOpen(false)} className="flex items-center gap-3" aria-label="PAM Builders Portal dashboard">
+          <BrandLogo className="h-16 w-auto" />
+          <span className="text-gray-950 font-semibold">Staff Portal</span>
+        </Link>
       </div>
       <nav className="flex-1 px-2 py-4 space-y-1">
-        {import.meta.env.MODE === 'demo' && <p className="px-3 py-2 text-xs text-amber-200">Demo mode. Changes reset on reload.</p>}
+        {import.meta.env.MODE === 'demo' && <p className="px-3 py-2 text-xs text-amber-900">Demo mode. Changes reset on reload.</p>}
         {visibleItems.map((item) => (
           <NavLink
             key={item.to}
@@ -77,8 +80,8 @@ export function PortalLayout() {
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors focus-visible:outline-2 focus-visible:outline-orange-500 focus-visible:outline-offset-2 ${
                 isActive
-                  ? "bg-orange-600 text-white"
-                  : "text-gray-300 hover:bg-orange-50 hover:text-orange-800"
+                  ? "bg-amber-300 text-gray-950"
+                  : "text-gray-700 hover:bg-orange-50 hover:text-orange-800"
               }`
             }
           >
@@ -86,21 +89,21 @@ export function PortalLayout() {
             {item.label}
           </NavLink>
         ))}
-        {hasRole("admin") && <div className="mt-4 border-t border-gray-800 pt-3">
-          <button type="button" aria-expanded={websiteNavOpen} onClick={()=>setWebsiteNavOpen(open=>!open)} className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors ${websiteActive?'bg-gray-800 text-orange-300':'text-gray-300 hover:bg-orange-50 hover:text-orange-800'}`}>
+        {hasRole("admin") && <div className="mt-4 border-t border-stone-300 pt-3">
+          <button type="button" aria-expanded={websiteNavOpen} onClick={()=>setWebsiteNavOpen(open=>!open)} className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors ${websiteActive?'bg-amber-100 text-amber-900':'text-gray-700 hover:bg-orange-50 hover:text-orange-800'}`}>
             <Globe className="h-4 w-4 shrink-0"/><span className="flex-1">Website Content</span><ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${websiteNavOpen?'':'-rotate-90'}`}/>
           </button>
-          {websiteNavOpen && <div className="ml-5 mt-1 space-y-1 border-l border-gray-700 pl-3">
-            {WEBSITE_ITEMS.map(item=><NavLink key={item.to} to={item.to} onClick={()=>setMobileNavOpen(false)} className={({isActive})=>`block rounded-md px-3 py-2 text-sm transition-colors ${isActive?'bg-orange-600 text-white':'text-gray-300 hover:bg-orange-50 hover:text-orange-800'}`}>{item.label}</NavLink>)}
+          {websiteNavOpen && <div className="ml-5 mt-1 space-y-1 border-l border-stone-300 pl-3">
+            {WEBSITE_ITEMS.map(item=><NavLink key={item.to} to={item.to} onClick={()=>setMobileNavOpen(false)} className={({isActive})=>`block rounded-md px-3 py-2 text-sm transition-colors ${isActive?'bg-amber-300 text-gray-950':'text-gray-700 hover:bg-orange-50 hover:text-orange-800'}`}>{item.label}</NavLink>)}
           </div>}
         </div>}
       </nav>
-      <div className="px-4 py-4 border-t border-gray-800">
-        <Button asChild variant="outline" className="mb-4 w-full border-orange-500 bg-orange-500/10 text-orange-200 hover:bg-orange-500/20 hover:text-orange-100 focus-visible:ring-orange-400"><Link to="/" onClick={() => setMobileNavOpen(false)}>
+      <div className="px-4 py-4 border-t border-stone-300">
+        <Button asChild variant="outline" className="mb-4 w-full border-orange-500 bg-orange-500/10 text-amber-900 hover:bg-orange-500/20 hover:text-amber-950 focus-visible:ring-orange-400"><Link to="/" onClick={() => setMobileNavOpen(false)}>
           <Globe className="h-4 w-4" /> PAM Builders website
         </Link></Button>
-        <p className="text-sm text-white truncate">{user.name}</p>
-        <p className="text-xs text-gray-400 capitalize mb-3">{user.role.replace("_", " ")}</p>
+        <p className="text-sm text-gray-950 truncate">{user.name}</p>
+        <p className="text-xs text-gray-600 capitalize mb-3">{user.role.replace("_", " ")}</p>
         <Button
           variant="outline"
           size="default"
@@ -117,25 +120,25 @@ export function PortalLayout() {
   return (
     <div className="portal-shell min-h-screen flex bg-gray-50 text-sm leading-6 text-gray-900">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex lg:flex-col fixed inset-y-0 left-0 z-40 w-64 overflow-y-auto bg-gray-900">
+      <aside className="hidden lg:flex lg:flex-col fixed inset-y-0 left-0 z-40 w-64 overflow-y-auto bg-[#f4f4ed]">
         <SidebarContent />
       </aside>
 
       {/* Mobile top bar + drawer */}
-      <div className="lg:hidden fixed top-0 inset-x-0 z-40 flex items-center justify-between h-14 px-4 bg-gray-900 border-b border-gray-800">
-        <Link to="/portal/dashboard" className="flex items-center gap-2">
-          <HardHat className="h-6 w-6 text-orange-500" />
-          <span className="text-white font-semibold text-sm">PAM Builders Portal</span>
+      <div className="lg:hidden fixed top-0 inset-x-0 z-40 flex items-center justify-between h-14 px-4 bg-[#f4f4ed] border-b border-stone-300">
+        <Link to="/portal/dashboard" className="flex items-center gap-3" aria-label="PAM Builders Portal dashboard">
+          <BrandLogo className="h-12 w-auto" />
+          <span className="text-gray-950 font-semibold text-sm">Staff Portal</span>
         </Link>
-        <button className="portal-interactive rounded-md p-2 text-white" onClick={() => setMobileNavOpen(true)} aria-label="Open menu">
+        <button className="portal-interactive rounded-md p-2 text-gray-950" onClick={() => setMobileNavOpen(true)} aria-label="Open menu">
           <Menu className="h-6 w-6" />
         </button>
       </div>
       {mobileNavOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div className="w-64 max-h-dvh overflow-y-auto bg-gray-900 flex flex-col">
-            <div className="flex items-center justify-end px-4 h-14 border-b border-gray-800">
-              <button className="portal-interactive rounded-md p-2 text-white" onClick={() => setMobileNavOpen(false)} aria-label="Close menu">
+          <div className="w-64 max-h-dvh overflow-y-auto bg-[#f4f4ed] flex flex-col">
+            <div className="flex items-center justify-end px-4 h-14 border-b border-stone-300">
+              <button className="portal-interactive rounded-md p-2 text-gray-950" onClick={() => setMobileNavOpen(false)} aria-label="Close menu">
                 <X className="h-6 w-6" />
               </button>
             </div>
@@ -147,7 +150,7 @@ export function PortalLayout() {
 
       <main className="flex-1 min-w-0 pt-14 lg:pt-0 lg:ml-64">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <PortalDataBoundary hasLoaded={hasLoaded} loading={dataLoading} error={dataError} refresh={refresh}><Outlet /></PortalDataBoundary>
+          <PortalDataBoundary hasLoaded={hasLoaded} loading={dataLoading} error={dataError} refresh={refresh}><PortalNavigationEffects /><Outlet /></PortalDataBoundary>
         </div>
       </main>
     </div>

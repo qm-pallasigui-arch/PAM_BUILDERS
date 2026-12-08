@@ -1,77 +1,72 @@
-import { Link } from "react-router";
-import { HardHat, Mail, Phone, MapPin, Facebook, Instagram, Linkedin } from "lucide-react";
-
+﻿import { Link } from "react-router";
+import { useWebsiteContent } from "../portal/content";
+import { phoneHref } from "./ContentCards";
 export function Footer() {
-  const currentYear = new Date().getFullYear();
-
+  const { content } = useWebsiteContent();
+  const cards = content.contact.cards;
+  const phones = cards
+    .filter((card) => card.kind === "phone")
+    .flatMap((card) => card.lines);
+  const emails = cards
+    .filter((card) => card.kind === "email")
+    .flatMap((card) => card.lines);
+  const address = cards.find((card) => card.kind === "address");
   return (
-    <footer className="bg-gray-900 text-gray-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-
-          {/* Company Info */}
-          <div className="col-span-1 md:col-span-2">
-            <div className="flex items-center gap-2 mb-4">
-              <HardHat className="h-8 w-8 text-orange-600" />
-              <span className="text-xl font-semibold text-white">
+    <footer className="site-footer">
+      <div className="site-container">
+        <div className="site-footer-grid">
+          <div>
+            <Link to="/" aria-label="PAM Builders home">
+              <h2>
                 PAM Builders
-              </span>
-            </div>
-            <p className="text-sm mb-4">
-              Design & Build since 2025. A general contractor and construction management company.
+                <span className="block text-sm font-normal tracking-normal mt-2 text-stone-300">
+                  Construction Corporation
+                </span>
+              </h2>
+            </Link>
+            <p className="mt-4 max-w-xs text-stone-300">
+              Design, construction, and improvements for the spaces you live and
+              work in.
             </p>
-            <div className="flex gap-4">
-              <a href="https://facebook.com/yourbusiness" target="_blank" rel="noopener noreferrer" className="hover:text-orange-600 transition-colors" aria-label="Facebook">
-                <Facebook className="h-5 w-5" />
-              </a>
-            </div>
           </div>
-
-          {/* Quick Links */}
-          <div>
-            <h3 className="text-white font-semibold mb-4">Quick Links</h3>
-            <ul className="space-y-2 text-sm">
-              <li><Link to="/" className="hover:text-orange-600 transition-colors">Home</Link></li>
-              <li><Link to="/services" className="hover:text-orange-600 transition-colors">Services</Link></li>
-              <li><Link to="/projects" className="hover:text-orange-600 transition-colors">Projects</Link></li>
-              <li><Link to="/about" className="hover:text-orange-600 transition-colors">About Us</Link></li>
-              <li><Link to="/contact" className="hover:text-orange-600 transition-colors">Contact</Link></li>
-              <li><Link to="/portal/login" className="hover:text-orange-600 transition-colors">Staff Login</Link></li>
+          <nav aria-label="Footer navigation">
+            <h3>Explore</h3>
+            <ul>
+              {[
+                ["/services", "Our services"],
+                ["/projects", "Projects"],
+                ["/about", "About PAM"],
+                ["/contact", "Discuss your project"],
+              ].map(([to, label]) => (
+                <li key={to}>
+                  <Link to={to}>{label}</Link>
+                </li>
+              ))}
             </ul>
-          </div>
-
-          {/* Contact Info */}
+          </nav>
           <div>
-            <h3 className="text-white font-semibold mb-4">Contact</h3>
-            <ul className="space-y-3 text-sm">
-              <li className="flex items-start gap-2">
-                <MapPin className="h-5 w-5 text-orange-600 flex-shrink-0 mt-0.5" />
-                {/* REPLACE: your actual business address */}
-                <span>17 Pinto St., Rancho Estate 1 Concepcion Dos, Marikina City</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Phone className="h-5 w-5 text-orange-600 flex-shrink-0" />
-                <a href="tel:+639123456789" className="hover:text-orange-600 transition-colors">
-                  +63 966 0691 500
-                </a>
-                <br />
-                <a href="tel:+639123456789" className="hover:text-orange-600 transition-colors">
-                  +63 915 1688 197
-                </a>
-              </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-5 w-5 text-orange-600 flex-shrink-0" />
-
-                <a href="mailto:info@yourbusiness.com" className="hover:text-orange-600 transition-colors">
-                  pambuildersconstruction@gmail.com
-                </a>
-              </li>
-            </ul>
+            <h3>Contact</h3>
+            {phones.map((phone) => (
+              <div key={phone}>
+                <a href={phoneHref(phone)}>{phone}</a>
+              </div>
+            ))}
+            {emails.map((email) => (
+              <div key={email}>
+                <a href={`mailto:${email}`}>{email}</a>
+              </div>
+            ))}
+            {address && (
+              <p className="mt-3 text-stone-300">{address.lines.join(", ")}</p>
+            )}
           </div>
         </div>
-
-        <div className="border-t border-gray-800 mt-8 pt-8 text-sm text-center">
-          <p>&copy; {currentYear} PAM Builders. All rights reserved.</p>
+        <div className="site-footer-bottom">
+          <span>
+            &copy; {new Date().getFullYear()} PAM Builders Construction
+            Corporation.
+          </span>
+          <Link to="/portal/login">Staff portal</Link>
         </div>
       </div>
     </footer>
