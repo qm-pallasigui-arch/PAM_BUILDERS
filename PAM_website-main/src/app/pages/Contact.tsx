@@ -4,38 +4,46 @@ import { useWebsiteContent } from "../portal/content";
 import { phoneHref } from "../components/ContentCards";
 import { BookingButton } from "../components/BookingButton";
 import {
+  emptyInquiry,
+  readInquiryDraft,
+  saveInquiryDraft,
+} from "../website/inquiryDraft";
+import {
   CONTACT_EMAIL,
   PROJECT_TYPES,
   inquirySchema,
 } from "../../shared/inquiry";
 
-const emptyForm = {
-  name: "",
-  email: "",
-  phone: "",
-  projectType: "",
-  projectLocation: "",
-  message: "",
-  consent: false,
-};
+const emptyForm = emptyInquiry;
 export function Contact() {
   const { content } = useWebsiteContent();
   const contact = content.contact;
   const [params] = useSearchParams();
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [draftNotice, setDraftNotice] = useState("");
   const [form, setForm] = useState(() => {
+    let draft: typeof emptyForm | null = null;
+    try {
+      draft = readInquiryDraft(window.sessionStorage);
+    } catch {
+      /* Storage may be disabled; the form remains usable. */
+    }
     const service = (params.get("service") ?? "").slice(0, 120);
     const project = (params.get("project") ?? "").slice(0, 200);
+    const context = [
+      service ? `Service of interest: ${service}` : "",
+      project ? `Project reference: ${project}` : "",
+    ].filter((line) => line && !draft?.message.includes(line));
+    const message = [draft?.message ?? "", ...context]
+      .filter(Boolean)
+      .join("\n");
     return {
       ...emptyForm,
-      projectType: PROJECT_TYPES.some((type) => type === service)
-        ? service
-        : "",
-      message: [
-        service ? `Service of interest: ${service}` : "",
-        project ? `Project reference: ${project}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
+      ...draft,
+      projectType:
+        draft?.projectType ||
+        (PROJECT_TYPES.some((type) => type === service) ? service : ""),
+      message: message.length <= 4000 ? message : (draft?.message ?? ""),
     };
   });
   const [honeypot, setHoneypot] = useState("");
@@ -46,12 +54,20 @@ export function Contact() {
   const feedback = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
   useEffect(() => {
+    try {
+      setDraftSaved(saveInquiryDraft(window.sessionStorage, form));
+    } catch {
+      setDraftSaved(false);
+    }
+  }, [form]);
+  useEffect(() => {
     if (error || success) feedback.current?.focus();
   }, [error, success]);
   const change = (key: keyof typeof form, value: string | boolean) => {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: "" }));
     setSuccess(false);
+    setDraftNotice("");
   };
   const fieldError = (key: string) =>
     errors[key] ? (
@@ -128,6 +144,20 @@ export function Contact() {
           <p className="contact-intro-copy">
             Choose a time to talk, or send us your project details.
           </p>
+          <nav className="contact-quick-links" aria-label="Quick contact">
+            {contact.cards
+              .filter((card) => card.kind === "phone")
+              .flatMap((card) => card.lines)
+              .slice(0, 1)
+              .map((phone) => (
+                <a key={phone} className="site-link" href={phoneHref(phone)}>
+                  Call PAM<span className="sr-only"> at {phone}</span>
+                </a>
+              ))}
+            <a className="site-link" href={`mailto:${CONTACT_EMAIL}`}>
+              Email PAM<span className="sr-only"> at {CONTACT_EMAIL}</span>
+            </a>
+          </nav>
         </div>
       </section>
       <section className="contact-content">
@@ -158,7 +188,7 @@ export function Contact() {
                   className={`mb-6 border-l-4 p-5 ${error ? "border-red-700 bg-red-50 text-red-900" : "border-green-700 bg-green-50 text-green-900"}`}
                 >
                   {error ||
-                    "Your inquiry has been sent. Thank you for sharing your plans with PAM Builders."}
+                    "Your inquiry has been sent. The team will review your details and contact you to discuss the scope."}
                   {error && (
                     <p className="mt-2">
                       Email:{" "}
@@ -344,6 +374,36 @@ export function Contact() {
                   {submitting ? "Sending your inquiry. Please wait." : ""}
                 </p>
               </form>
+              <p className="mt-4 text-sm text-stone-600">
+                The team will review your details and contact you to discuss the
+                scope.
+              </p>
+              <div className="inquiry-draft-controls">
+                <p className="text-sm text-stone-600">
+                  {draftSaved
+                    ? "Your unfinished inquiry is saved in this tab for up to 24 hours."
+                    : "Your details stay on this page while it is open."}
+                </p>
+                <button
+                  type="button"
+                  className="site-link"
+                  disabled={submitting}
+                  onClick={() => {
+                    setForm({ ...emptyForm });
+                    setErrors({});
+                    setError("");
+                    setSuccess(false);
+                    setHoneypot("");
+                    setDraftNotice("Draft cleared.");
+                    document.getElementById("name")?.focus();
+                  }}
+                >
+                  Clear draft
+                </button>
+              </div>
+              <p className="text-sm" role="status">
+                {draftNotice}
+              </p>
             </div>
             <aside
               className="contact-details"

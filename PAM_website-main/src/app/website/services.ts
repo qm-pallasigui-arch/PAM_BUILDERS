@@ -94,6 +94,28 @@ export const serviceGroups = [
   "Improve & finish",
   "Specialist works",
 ];
+export const serviceChoices = [
+  {
+    id: "plan-build",
+    group: "Plan & build",
+    title: "Build a new space",
+    description:
+      "Plan and build a new home or commercial space, from drawings to construction.",
+  },
+  {
+    id: "improve-finish",
+    group: "Improve & finish",
+    title: "Renovate an existing space",
+    description:
+      "Update a property or prepare an interior for your home or business.",
+  },
+  {
+    id: "specialist-works",
+    group: "Specialist works",
+    title: "Repair or finish specific areas",
+    description: "Get help with masonry, tiling, painting, or waterproofing.",
+  },
+];
 export const inquiryUrl = (service: string) =>
   `/contact?service=${encodeURIComponent(service)}`;
 export const processSteps = [

@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { InquiryCTA, ProcessSteps } from "../components/WebsiteSections";
 import { WebsiteProjectCard } from "../components/WebsiteProjectCard";
 import { useWebsiteContent } from "../portal/content";
+import { serviceChoices } from "../website/services";
 export function Home() {
   const { content, loading, error } = useWebsiteContent();
   const projects = [...content.projects]
@@ -34,13 +35,9 @@ export function Home() {
           </div>
           <div className="site-hero-aside">
             <p className="site-eyebrow">From an idea to a place of your own</p>
-            {[
-              ["Plan & build", "plan-build"],
-              ["Improve & finish", "improve-finish"],
-              ["Specialist works", "specialist-works"],
-            ].map(([title, id]) => (
-              <Link key={id} to={`/services#${id}`}>
-                <span>{title}</span>
+            {serviceChoices.map((choice) => (
+              <Link key={choice.id} to={`/services#${choice.id}`}>
+                <span>{choice.title}</span>
                 <ArrowRight size={20} aria-hidden="true" />
               </Link>
             ))}
@@ -88,32 +85,17 @@ export function Home() {
             </p>
           </div>
           <div className="site-service-grid">
-            {[
-              {
-                title: "Plan & build",
-                description:
-                  "Design and build, building plans, and general construction for a new project.",
-                to: "plan-build",
-              },
-              {
-                title: "Improve & finish",
-                description:
-                  "Renovation and interior fit-outs to make an existing space work better.",
-                to: "improve-finish",
-              },
-              {
-                title: "Specialist works",
-                description:
-                  "Masonry, tiling, painting, and waterproofing for a defined scope of work.",
-                to: "specialist-works",
-              },
-            ].map((service) => (
-              <article className="site-service-card" key={service.to}>
-                <h3>{service.title}</h3>
-                <p>{service.description}</p>
-                <Link to={`/services#${service.to}`} className="site-link">
-                  Explore {service.title.toLowerCase()}{" "}
-                  <ArrowRight aria-hidden="true" size={16} />
+            {serviceChoices.map((choice) => (
+              <article className="site-service-card" key={choice.id}>
+                <h3>{choice.title}</h3>
+                <p className="site-service-category">{choice.group}</p>
+                <p>{choice.description}</p>
+                <Link
+                  to={`/services#${choice.id}`}
+                  className="site-link"
+                  aria-label={`Explore services: ${choice.title.toLowerCase()}`}
+                >
+                  Explore services <ArrowRight aria-hidden="true" size={16} />
                 </Link>
               </article>
             ))}

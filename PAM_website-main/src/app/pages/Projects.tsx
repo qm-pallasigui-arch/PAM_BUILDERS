@@ -1,5 +1,6 @@
 ﻿import { useState } from "react";
 import { useWebsiteContent } from "../portal/content";
+import { Link } from "react-router";
 import { WebsiteProjectCard } from "../components/WebsiteProjectCard";
 import { InquiryCTA, WebsiteIntro } from "../components/WebsiteSections";
 export function Projects() {
@@ -11,6 +12,21 @@ export function Projects() {
   const categories = [
     ...new Set(content.projects.map((project) => project.category)),
   ];
+  if (!loading && !error && !content.projects.length)
+    return (
+      <div>
+        <WebsiteIntro eyebrow="Our work" title="Project portfolio">
+          <p>
+            Our portfolio is being prepared. Explore our services or ask the
+            team about experience relevant to your project.
+          </p>
+          <Link to="/services" className="site-link mt-3">
+            Explore our services
+          </Link>
+        </WebsiteIntro>
+        <InquiryCTA />
+      </div>
+    );
   return (
     <div>
       <WebsiteIntro eyebrow="Our work" title="A closer look at each project.">
@@ -33,14 +49,6 @@ export function Projects() {
               >
                 Try again
               </button>
-            </div>
-          ) : !content.projects.length ? (
-            <div className="site-empty">
-              <h2>Our portfolio is being prepared.</h2>
-              <p>
-                Contact the team to discuss your requirements and ask about
-                relevant project experience.
-              </p>
             </div>
           ) : (
             <>

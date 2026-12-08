@@ -23,6 +23,13 @@ export function Privacy() {
             for arranging your consultation.
           </p>
           <p>
+            An unfinished inquiry is saved in this browser tab to help you
+            return to it. It is not submitted until you choose Send an Inquiry.
+            Use Clear draft to remove it; it is also cleared after successful
+            sending. Drafts older than 24 hours are discarded when you return to
+            the form. Privacy consent is not saved with the draft.
+          </p>
+          <p>
             Please share only what is needed for your inquiry. To ask about your
             information, request a correction or deletion, or withdraw consent,
             email{" "}

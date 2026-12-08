@@ -5,9 +5,7 @@ import {
   ProcessSteps,
   WebsiteIntro,
 } from "../components/WebsiteSections";
-import { services, serviceGroups, inquiryUrl } from "../website/services";
-const groupId = (group: string) =>
-  group.toLowerCase().replace(" & ", "-").replaceAll(" ", "-");
+import { services, serviceChoices, inquiryUrl } from "../website/services";
 export function Services() {
   return (
     <div>
@@ -22,26 +20,29 @@ export function Services() {
       </WebsiteIntro>
       <div className="site-container pt-5">
         <nav aria-label="Service groups" className="site-filter">
-          {serviceGroups.map((group) => (
-            <a key={group} href={`#${groupId(group)}`}>
-              {group}
+          {serviceChoices.map((choice) => (
+            <a key={choice.id} href={`#${choice.id}`}>
+              {choice.title}
             </a>
           ))}
         </nav>
       </div>
-      {serviceGroups.map((group) => (
+      {serviceChoices.map((choice) => (
         <section
-          key={group}
-          id={groupId(group)}
+          key={choice.id}
+          id={choice.id}
           className="site-section border-b border-stone-200"
         >
           <div className="site-container">
             <div className="site-section-heading">
-              <h2>{group}</h2>
+              <div>
+                <h2>{choice.title}</h2>
+                <p className="site-service-category">{choice.group}</p>
+              </div>
             </div>
             <div className="site-service-grid">
               {services
-                .filter((service) => service.group === group)
+                .filter((service) => service.group === choice.group)
                 .map((service) => (
                   <article
                     key={service.id}
