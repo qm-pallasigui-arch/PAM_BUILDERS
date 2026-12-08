@@ -3,7 +3,6 @@ import { ArrowRight } from "lucide-react";
 import { InquiryCTA, ProcessSteps } from "../components/WebsiteSections";
 import { WebsiteProjectCard } from "../components/WebsiteProjectCard";
 import { useWebsiteContent } from "../portal/content";
-import { BookingButton } from "../components/BookingButton";
 export function Home() {
   const { content, loading, error } = useWebsiteContent();
   const projects = [...content.projects]
@@ -27,12 +26,8 @@ export function Home() {
               between. Tell us what you have in mind. We’ll help define the next
               step.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <BookingButton />
-              <Link
-                to="/services"
-                className="site-button site-button-secondary"
-              >
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link to="/services" className="site-button">
                 Explore Services
               </Link>
             </div>
@@ -77,7 +72,6 @@ export function Home() {
                 />
               ))}
             </div>
-            <BookingButton className="mt-8" />
           </div>
         </section>
       )}
@@ -124,7 +118,6 @@ export function Home() {
               </article>
             ))}
           </div>
-          <BookingButton className="mt-8" />
         </div>
       </section>
       <section className="site-section bg-[#f0f1ea]">
@@ -139,7 +132,7 @@ export function Home() {
         </div>
       </section>
       <section className="site-section">
-        <div className="site-container grid md:grid-cols-2 gap-10 md:gap-20">
+        <div className="site-container grid md:grid-cols-2 gap-6 md:gap-12">
           <div>
             <p className="site-eyebrow">About PAM</p>
             <h2>

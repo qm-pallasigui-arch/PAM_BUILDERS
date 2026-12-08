@@ -12,7 +12,7 @@
   margin-inline: auto;
 }
 .site-section {
-  padding-block: clamp(3.5rem, 7vw, 6rem);
+  padding-block: clamp(2rem, 4vw, 3.5rem);
 }
 .website-shell h1,
 .website-shell h2,
@@ -23,11 +23,11 @@
   text-wrap: balance;
 }
 .website-shell h1 {
-  font-size: clamp(2.5rem, 5.4vw, 4.75rem);
-  max-width: 16ch;
+  font-size: clamp(2.1rem, 4.5vw, 3.75rem);
+  max-width: 20ch;
 }
 .website-shell h2 {
-  font-size: clamp(1.9rem, 3.2vw, 2.9rem);
+  font-size: clamp(1.65rem, 2.7vw, 2.25rem);
 }
 .website-shell h3 {
   font-size: 1.3rem;
@@ -41,7 +41,7 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #716024;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.75rem;
 }
 .site-button {
   display: inline-flex;
@@ -146,29 +146,29 @@
 }
 .site-hero {
   border-bottom: 1px solid var(--site-line);
-  padding-block: clamp(3.5rem, 8vw, 7rem);
+  padding-block: clamp(2rem, 4vw, 3.5rem);
 }
 .site-hero-grid {
   display: grid;
-  gap: 3rem;
+  gap: 2rem;
   align-items: end;
 }
 .site-hero-copy {
   max-width: 36rem;
-  margin-top: 1.75rem;
+  margin-top: 1.25rem;
   color: var(--site-muted);
-  font-size: 1.12rem;
+  font-size: 1.05rem;
 }
 .site-hero-aside {
   border-top: 3px solid var(--site-gold);
-  padding-top: 1.5rem;
+  padding-top: 1rem;
 }
 .site-hero-aside a {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding-block: 1.25rem;
+  padding-block: 1rem;
   border-bottom: 1px solid var(--site-line);
   font-size: 1.1rem;
 }
@@ -178,21 +178,25 @@
 .site-intro-copy {
   max-width: 44rem;
   color: var(--site-muted);
-  font-size: 1.1rem;
-  margin-top: 1.5rem;
+  font-size: 1rem;
+  margin-top: 1rem;
 }
 .website-intro {
-  padding-block: clamp(3rem, 6vw, 5rem);
+  padding-block: clamp(2rem, 3.5vw, 3rem);
   border-bottom: 1px solid var(--site-line);
   background: #f2f2eb;
+}
+.website-intro h1 {
+  max-width: 28ch;
+  font-size: clamp(2rem, 3.5vw, 3rem);
 }
 .site-section-heading {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: end;
-  gap: 1.5rem;
-  margin-bottom: 2.5rem;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 .site-section-heading p:not(.site-eyebrow) {
   max-width: 34rem;
@@ -204,7 +208,7 @@
   gap: 1.5rem;
 }
 .site-service-card {
-  padding: 2rem;
+  padding: 1.5rem;
   border: 1px solid var(--site-line);
   border-top: 3px solid var(--site-gold);
   background: #fff;
@@ -221,22 +225,26 @@
 }
 .site-process {
   display: grid;
-  gap: 2rem;
+  gap: 1.5rem;
 }
 .site-process li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  column-gap: 0.5rem;
   border-top: 1px solid #c6c9c0;
-  padding-top: 1.5rem;
+  padding-top: 1rem;
 }
 .site-number {
   display: block;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   color: #716024;
-  margin-bottom: 1.5rem;
+  grid-row: span 2;
+  padding-top: 0.15rem;
 }
 .site-process p {
   color: var(--site-muted);
-  margin-top: 1rem;
+  margin-top: 0.5rem;
 }
 .site-cta {
   background: #eaece4;
@@ -245,10 +253,13 @@
 .site-cta p:not(.site-eyebrow) {
   color: var(--site-muted);
 }
+.site-cta h2 {
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+}
 .site-footer {
   background: #262a27;
   color: #e1e4de;
-  padding-top: 3.5rem;
+  padding-top: 2rem;
 }
 .site-footer h2 {
   font-size: 1.6rem;
@@ -275,15 +286,15 @@
 }
 .site-footer-grid {
   display: grid;
-  gap: 2.5rem;
+  gap: 1.5rem;
 }
 .site-footer-bottom {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 1rem;
-  padding-block: 1.5rem;
-  margin-top: 3rem;
+  padding-block: 1rem;
+  margin-top: 1.5rem;
   border-top: 1px solid #4b5149;
   font-size: 0.8rem;
   color: #bec5b9;
@@ -312,7 +323,7 @@
 }
 .site-empty {
   border-block: 1px solid var(--site-line);
-  padding-block: 3rem;
+  padding-block: 1.5rem;
   max-width: 46rem;
 }
 .site-empty p {
@@ -376,7 +387,22 @@
   }
   .site-hero-grid {
     grid-template-columns: 1.6fr 1fr;
-    gap: 5rem;
+    gap: 3rem;
+  }
+}
+@media (max-width: 767px) {
+  .site-footer-grid {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 1.5rem 1rem;
+  }
+  .site-footer-grid > :first-child {
+    grid-column: 1 / -1;
+  }
+  .site-footer-grid > * {
+    min-width: 0;
+  }
+  .site-footer a {
+    min-height: 44px;
   }
 }
 @media (max-width: 639px) {
@@ -418,4 +444,109 @@
   margin-top: 0.25rem;
   padding: 0;
   accent-color: #806015;
+}
+
+/* Contact is a task page: keep the booking choice and form close together. */
+.contact-intro {
+  padding-block: 2.5rem 1.5rem;
+}
+.contact-intro .site-eyebrow {
+  margin-bottom: 0.75rem;
+}
+.contact-page h1 {
+  max-width: none;
+  font-size: clamp(2rem, 3.5vw, 3rem);
+}
+.contact-intro-copy {
+  margin-top: 0.75rem;
+  color: var(--site-muted);
+}
+.contact-content {
+  padding-bottom: 3.5rem;
+}
+.contact-booking {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 2rem;
+  background: #f2f2eb;
+  border-left: 3px solid var(--site-gold);
+}
+.contact-page .contact-booking h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+.contact-booking p {
+  margin-top: 0.35rem;
+  color: var(--site-muted);
+  font-size: 0.9rem;
+}
+.contact-grid {
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+}
+.contact-inquiry,
+.contact-details {
+  min-width: 0;
+}
+.contact-page .contact-inquiry h2 {
+  font-size: 1.75rem;
+}
+.contact-page .site-form textarea {
+  min-height: 128px;
+}
+.contact-send-status:not(:empty) {
+  margin-top: 1rem;
+}
+.contact-details {
+  border-top: 1px solid var(--site-line);
+  padding-top: 1.5rem;
+}
+.contact-page .contact-details h2 {
+  font-size: 1.25rem;
+}
+.contact-page .contact-details h3 {
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  margin-bottom: 0.25rem;
+}
+.contact-details section {
+  padding-block: 1rem;
+}
+.contact-details p,
+.contact-details a {
+  font-size: 0.9rem;
+}
+.contact-details a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 900px) {
+  .contact-grid {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: 3rem;
+  }
+  .contact-details {
+    border-top: 0;
+    border-left: 1px solid var(--site-line);
+    padding: 0 0 0 2rem;
+  }
+}
+@media (max-width: 639px) {
+  .contact-intro {
+    padding-top: 1.75rem;
+  }
+  .contact-booking {
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .contact-booking .site-button {
+    width: 100%;
+  }
 }

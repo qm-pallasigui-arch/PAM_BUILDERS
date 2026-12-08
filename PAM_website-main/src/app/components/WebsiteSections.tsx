@@ -27,18 +27,16 @@ export function WebsiteIntro({
 export function InquiryCTA() {
   return (
     <section className="site-section site-cta">
-      <div className="site-container flex flex-wrap items-center justify-between gap-8">
-        <div className="max-w-2xl">
-          <p className="site-eyebrow">Your next project</p>
-          <h2>Let’s talk about what you’re building.</h2>
-          <p className="mt-4">
-            A new space, an improvement, or a plan taking shape. Start with a
-            conversation.
+      <div className="site-container flex flex-wrap items-center justify-between gap-5">
+        <div className="max-w-xl">
+          <h2>Ready to discuss your project?</h2>
+          <p className="mt-3">
+            Choose a consultation or send your project details.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <BookingButton />
-          <Link className="site-button site-button-secondary" to="/contact">
+          <Link className="site-link" to="/contact">
             Send an Inquiry <ArrowRight aria-hidden="true" size={18} />
           </Link>
         </div>

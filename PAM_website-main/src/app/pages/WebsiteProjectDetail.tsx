@@ -40,7 +40,7 @@ export function WebsiteProjectDetail() {
         </Link>
       </WebsiteIntro>
       <section className="site-section">
-        <div className="site-container grid md:grid-cols-[1.5fr_1fr] gap-12">
+        <div className="site-container grid md:grid-cols-[1.5fr_1fr] gap-6 md:gap-10">
           <div>
             {project.image && (
               <img

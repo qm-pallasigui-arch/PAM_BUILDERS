@@ -15,7 +15,7 @@ export function About() {
         </p>
       </WebsiteIntro>
       <section className="site-section">
-        <div className="site-container grid md:grid-cols-2 gap-10 md:gap-20">
+        <div className="site-container grid md:grid-cols-2 gap-6 md:gap-12">
           <div>
             <p className="site-eyebrow">Who we are</p>
             <h2>
@@ -40,20 +40,20 @@ export function About() {
         </div>
       </section>
       <section className="site-section bg-[#f0f1ea]">
-        <div className="site-container grid md:grid-cols-2 gap-10 md:gap-20">
-          <article className="border-t-2 border-[#b48b20] pt-6">
+        <div className="site-container grid md:grid-cols-2 gap-6 md:gap-12">
+          <article className="border-t-2 border-[#b48b20] pt-4">
             <p className="site-eyebrow">Our mission</p>
             <h2>Build with care.</h2>
-            <p className="site-prose mt-5">
+            <p className="site-prose mt-3">
               To deliver thoughtful construction solutions through careful
               planning, dependable coordination, and attention to the quality of
               the finished work.
             </p>
           </article>
-          <article className="border-t-2 border-[#b48b20] pt-6">
+          <article className="border-t-2 border-[#b48b20] pt-4">
             <p className="site-eyebrow">Our vision</p>
             <h2>Earn lasting trust.</h2>
-            <p className="site-prose mt-5">
+            <p className="site-prose mt-3">
               To become a trusted construction partner for people and
               businesses, creating spaces that serve them well for years to
               come.
@@ -88,9 +88,9 @@ export function About() {
                 "Take responsibility for the work and communicate when issues need attention.",
               ],
             ].map(([title, description]) => (
-              <article key={title} className="border-t border-stone-300 pt-6">
+              <article key={title} className="border-t border-stone-300 pt-4">
                 <h3>{title}</h3>
-                <p className="mt-4 text-stone-600">{description}</p>
+                <p className="mt-3 text-stone-600">{description}</p>
               </article>
             ))}
           </div>

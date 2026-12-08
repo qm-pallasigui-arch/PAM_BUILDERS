@@ -20,7 +20,7 @@ export function Services() {
           what your property needs and where PAM can help.
         </p>
       </WebsiteIntro>
-      <div className="site-container pt-8">
+      <div className="site-container pt-5">
         <nav aria-label="Service groups" className="site-filter">
           {serviceGroups.map((group) => (
             <a key={group} href={`#${groupId(group)}`}>
@@ -50,7 +50,7 @@ export function Services() {
                   >
                     <h3>{service.title}</h3>
                     <p>{service.description}</p>
-                    <ul className="list-disc pl-5 space-y-2 text-sm text-stone-600 mb-6">
+                    <ul className="list-disc pl-5 space-y-1 text-sm text-stone-600 mb-4">
                       {service.features.map((feature) => (
                         <li key={feature}>{feature}</li>
                       ))}

@@ -1,5 +1,4 @@
 ﻿import { useState } from "react";
-import { Link } from "react-router";
 import { useWebsiteContent } from "../portal/content";
 import { WebsiteProjectCard } from "../components/WebsiteProjectCard";
 import { InquiryCTA, WebsiteIntro } from "../components/WebsiteSections";
@@ -37,16 +36,11 @@ export function Projects() {
             </div>
           ) : !content.projects.length ? (
             <div className="site-empty">
-              <p className="site-eyebrow">Project portfolio</p>
-              <h2>Let’s talk about the work you have in mind.</h2>
+              <h2>Our portfolio is being prepared.</h2>
               <p>
-                Our project portfolio is being prepared. Contact the team to
-                discuss your requirements and ask about relevant project
-                experience.
+                Contact the team to discuss your requirements and ask about
+                relevant project experience.
               </p>
-              <Link to="/contact" className="site-button">
-                Discuss Your Project
-              </Link>
             </div>
           ) : (
             <>
