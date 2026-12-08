@@ -4,6 +4,7 @@ import { Services } from "./pages/Services";
 import { Projects } from "./pages/Projects";
 import { WebsiteProjectDetail } from "./pages/WebsiteProjectDetail";
 import { About } from "./pages/About";
+import { Privacy } from "./pages/Privacy";
 import { Contact } from "./pages/Contact";
 import { NotFound } from "./pages/NotFound";
 import { Layout } from "./components/Layout";
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
       { path: "projects/:projectId", Component: WebsiteProjectDetail },
       { path: "about", Component: About },
       { path: "contact", Component: Contact },
+      { path: "privacy", Component: Privacy },
       // Catch-all 404 route — must be last
       { path: "*", Component: NotFound },
     ],

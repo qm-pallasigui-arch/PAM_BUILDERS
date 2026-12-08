@@ -1,109 +1,121 @@
-﻿import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router";
 import { useWebsiteContent } from "../portal/content";
 import { phoneHref } from "../components/ContentCards";
 import { WebsiteIntro } from "../components/WebsiteSections";
-import { services } from "../website/services";
+import { BookingButton } from "../components/BookingButton";
+import {
+  CONTACT_EMAIL,
+  PROJECT_TYPES,
+  inquirySchema,
+} from "../../shared/inquiry";
 
+const emptyForm = {
+  name: "",
+  email: "",
+  phone: "",
+  projectType: "",
+  projectLocation: "",
+  message: "",
+  consent: false,
+};
 export function Contact() {
   const { content } = useWebsiteContent();
   const contact = content.contact;
   const [params] = useSearchParams();
-  const requestedService = params.get("service") ?? "";
-  const projectReference = params.get("project") ?? "";
-  const options = [
-    ...new Set([
-      ...services.map((service) => service.title),
-      ...contact.projectTypes,
-      "Not sure yet",
-    ]),
-  ];
-  const selectedService = options.includes(requestedService)
-    ? requestedService
-    : "";
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    projectType: selectedService,
-    message: projectReference
-      ? `I'm interested in a project similar to ${projectReference}.\n\n`
-      : "",
+  const [form, setForm] = useState(() => {
+    const service = (params.get("service") ?? "").slice(0, 120);
+    const project = (params.get("project") ?? "").slice(0, 200);
+    return {
+      ...emptyForm,
+      projectType: PROJECT_TYPES.some((type) => type === service)
+        ? service
+        : "",
+      message: [
+        service ? `Service of interest: ${service}` : "",
+        project ? `Project reference: ${project}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    };
   });
   const [honeypot, setHoneypot] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [phoneError, setPhoneError] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const feedback = useRef<HTMLDivElement>(null);
-  const phoneInput = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
-  useEffect(() => {
-    setForm((current) => ({ ...current, projectType: selectedService }));
-  }, [selectedService]);
   useEffect(() => {
     if (error || success) feedback.current?.focus();
   }, [error, success]);
-  const phoneMessage = (value: string) => {
-    const digits = value.replace(/\D/g, "");
-    return digits.length >= 7 && digits.length <= 15
-      ? ""
-      : "Enter a phone number with 7–15 digits.";
-  };
-  const change = (key: keyof typeof form, value: string) => {
+  const change = (key: keyof typeof form, value: string | boolean) => {
     setForm((current) => ({ ...current, [key]: value }));
+    setErrors((current) => ({ ...current, [key]: "" }));
     setSuccess(false);
   };
-  const submit = async (event: FormEvent) => {
+  const fieldError = (key: string) =>
+    errors[key] ? (
+      <p id={`${key}-error`} className="mt-2 text-sm text-red-800">
+        {errors[key]}
+      </p>
+    ) : null;
+  const describedBy = (key: string) =>
+    errors[key] ? `${key}-error` : undefined;
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (lock.current) return;
-    const invalid = phoneMessage(form.phone);
-    setPhoneError(invalid);
-    if (invalid) {
-      phoneInput.current?.focus();
-      return;
-    }
     setError("");
     setSuccess(false);
-    if (import.meta.env.MODE === "demo") {
-      setError(
-        "This preview does not send inquiries. Your details are still here; use the phone or email links to contact PAM directly.",
+    const parsed = inquirySchema.safeParse({ ...form, honeypot });
+    if (!parsed.success) {
+      const fields = Object.fromEntries(
+        parsed.error.issues.map((issue) => [
+          String(issue.path[0]),
+          issue.message,
+        ]),
       );
+      setErrors(fields);
+      const first = event.currentTarget.elements.namedItem(
+        String(parsed.error.issues[0].path[0]),
+      );
+      if (first instanceof HTMLElement) first.focus();
       return;
     }
+    setErrors({});
     lock.current = true;
     setSubmitting(true);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          phone: form.phone.replace(/\D/g, ""),
-          honeypot,
-        }),
+        body: JSON.stringify(parsed.data),
+        signal: controller.signal,
       });
       const result = await response.json().catch(() => null);
-      if (!response.ok || result?.success !== true)
+      if (!response.ok || result?.success !== true) {
+        if (response.status === 400 && result?.fields) setErrors(result.fields);
         throw new Error(
-          "We couldn’t confirm delivery. Your details have been kept. Please try again or contact us by phone or email.",
+          response.status === 429
+            ? "Too many attempts. Please wait ten minutes or email us. Your details have been kept."
+            : "We could not confirm sending. Your details have been kept. Please try again or email us.",
         );
+      }
       setSuccess(true);
-      setForm({
-        name: "",
-        email: "",
-        phone: "",
-        projectType: selectedService,
-        message: "",
-      });
+      setForm({ ...emptyForm });
       setHoneypot("");
     } catch (failure) {
       setError(
-        failure instanceof Error
+        failure instanceof Error &&
+          failure.name !== "AbortError" &&
+          failure.message.startsWith("Too many")
           ? failure.message
-          : "Unable to send your inquiry. Please try again or contact us directly.",
+          : "We could not confirm sending. Your details have been kept. Please try again or email us.",
       );
     } finally {
+      window.clearTimeout(timeout);
       lock.current = false;
       setSubmitting(false);
     }
@@ -111,20 +123,22 @@ export function Contact() {
   return (
     <div>
       <WebsiteIntro eyebrow="Contact PAM" title="Let’s discuss your project.">
-        <p>
-          Tell us about your property, the work you have in mind, and your
-          preferred timeline. You don’t need a finished plan to start a
-          conversation.
-        </p>
+        <p>Book a consultation or send the team your project details.</p>
       </WebsiteIntro>
       <section className="site-section">
         <div className="site-container grid lg:grid-cols-[1.4fr_1fr] gap-12 lg:gap-20">
           <div>
-            <h2 className="mb-4">Start with the details.</h2>
+            <div className="mb-10">
+              <BookingButton />
+              <p className="mt-3 text-stone-600">
+                Phone call or in-person meeting
+              </p>
+            </div>
+            <h2 className="mb-4" id="inquiry-heading">
+              Send an Inquiry
+            </h2>
             <p className="text-stone-600 mb-8">
-              After receiving your inquiry, the team can follow up to clarify
-              the scope and discuss the next steps. All fields below are
-              required.
+              Tell us about your project. All fields below are required.
             </p>
             {(error || success) && (
               <div
@@ -135,80 +149,65 @@ export function Contact() {
               >
                 {error ||
                   "Your inquiry has been sent. Thank you for sharing your plans with PAM Builders."}
+                {error && (
+                  <p className="mt-2">
+                    Email:{" "}
+                    <a
+                      className="underline break-words"
+                      href={`mailto:${CONTACT_EMAIL}`}
+                    >
+                      {CONTACT_EMAIL}
+                    </a>
+                  </p>
+                )}
               </div>
             )}
-            <form className="site-form space-y-6" onSubmit={submit}>
+            <form
+              className="site-form space-y-6"
+              onSubmit={submit}
+              aria-labelledby="inquiry-heading"
+              aria-busy={submitting}
+            >
               <div className="absolute -left-[9999px]" aria-hidden="true">
                 <label htmlFor="website">Leave this blank</label>
                 <input
                   id="website"
+                  name="honeypot"
                   value={honeypot}
                   onChange={(event) => setHoneypot(event.target.value)}
                   tabIndex={-1}
                   autoComplete="off"
+                  maxLength={200}
                 />
               </div>
               <fieldset disabled={submitting} className="space-y-6">
                 <div className="grid sm:grid-cols-2 gap-6">
+                  {(
+                    [
+                      ["name", "Full name", "text", "name", 120],
+                      ["phone", "Mobile number", "tel", "tel", 30],
+                      ["email", "Email address", "email", "email", 254],
+                    ] as const
+                  ).map(([key, label, type, autocomplete, max]) => (
+                    <div key={key}>
+                      <label htmlFor={key}>{label}</label>
+                      <input
+                        id={key}
+                        name={key}
+                        type={type}
+                        autoComplete={autocomplete}
+                        required
+                        maxLength={max}
+                        value={form[key]}
+                        onChange={(event) => change(key, event.target.value)}
+                        aria-invalid={!!errors[key]}
+                        aria-describedby={describedBy(key)}
+                      />
+                      {fieldError(key)}
+                    </div>
+                  ))}
                   <div>
-                    <label htmlFor="name">Full name</label>
-                    <input
-                      id="name"
-                      name="name"
-                      autoComplete="name"
-                      required
-                      maxLength={120}
-                      value={form.name}
-                      onChange={(event) => change("name", event.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="email">Email address</label>
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      maxLength={254}
-                      value={form.email}
-                      onChange={(event) => change("email", event.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className="grid sm:grid-cols-2 gap-6">
-                  <div>
-                    <label htmlFor="phone">Phone number</label>
-                    <input
-                      ref={phoneInput}
-                      id="phone"
-                      name="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      required
-                      maxLength={30}
-                      placeholder="09XX XXX XXXX"
-                      value={form.phone}
-                      aria-invalid={!!phoneError}
-                      aria-describedby={phoneError ? "phone-error" : undefined}
-                      onBlur={() =>
-                        setPhoneError(
-                          form.phone ? phoneMessage(form.phone) : "",
-                        )
-                      }
-                      onChange={(event) => {
-                        change("phone", event.target.value);
-                        setPhoneError("");
-                      }}
-                    />
-                    {phoneError && (
-                      <p id="phone-error" role="alert" className="text-sm mt-2">
-                        {phoneError}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <label htmlFor="projectType">Service or project type</label>
+                    <label htmlFor="projectType">Project type</label>
                     <select
                       id="projectType"
                       name="projectType"
@@ -217,81 +216,164 @@ export function Contact() {
                       onChange={(event) =>
                         change("projectType", event.target.value)
                       }
+                      aria-invalid={!!errors.projectType}
+                      aria-describedby={describedBy("projectType")}
                     >
-                      <option value="">Choose a service</option>
-                      {options.map((option) => (
+                      <option value="">Choose a project type</option>
+                      {PROJECT_TYPES.map((option) => (
                         <option key={option}>{option}</option>
                       ))}
                     </select>
+                    {fieldError("projectType")}
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="message">Tell us about your project</label>
+                  <label htmlFor="projectLocation">Project location</label>
+                  <input
+                    id="projectLocation"
+                    name="projectLocation"
+                    autoComplete="off"
+                    required
+                    maxLength={200}
+                    value={form.projectLocation}
+                    onChange={(event) =>
+                      change("projectLocation", event.target.value)
+                    }
+                    aria-invalid={!!errors.projectLocation}
+                    aria-describedby={
+                      describedBy("projectLocation") ?? "location-help"
+                    }
+                  />
+                  <p id="location-help" className="mt-2 text-sm text-stone-600">
+                    City or municipality and province are enough for an initial
+                    inquiry.
+                  </p>
+                  {fieldError("projectLocation")}
+                </div>
+                <div>
+                  <label htmlFor="message">Message</label>
                   <textarea
                     id="message"
                     name="message"
                     required
                     maxLength={4000}
                     rows={6}
-                    aria-describedby="message-help"
                     value={form.message}
                     onChange={(event) => change("message", event.target.value)}
+                    aria-invalid={!!errors.message}
+                    aria-describedby={describedBy("message") ?? "message-help"}
                   />
-                  <p id="message-help" className="text-sm text-stone-600 mt-2">
-                    Include the site location, type of work, and any timeline or
-                    budget you have in mind.
+                  <p id="message-help" className="mt-2 text-sm text-stone-600">
+                    Describe the work and any timeline you have in mind. Please
+                    avoid sensitive personal information.
                   </p>
+                  {fieldError("message")}
                 </div>
-                <p className="text-sm text-stone-600">
-                  Please include contact details we can use to respond to this
-                  inquiry.
-                </p>
+                <div>
+                  <div className="flex items-start gap-3">
+                    <input
+                      id="consent"
+                      name="consent"
+                      type="checkbox"
+                      required
+                      checked={form.consent}
+                      onChange={(event) =>
+                        change("consent", event.target.checked)
+                      }
+                      aria-invalid={!!errors.consent}
+                      aria-describedby={
+                        describedBy("consent") ?? "privacy-draft"
+                      }
+                    />
+                    <label htmlFor="consent">
+                      I have read the{" "}
+                      <Link
+                        className="underline"
+                        to="/privacy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        privacy notice
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </Link>{" "}
+                      and consent to PAM Builders using my details to respond to
+                      this inquiry.
+                    </label>
+                  </div>
+                  <p id="privacy-draft" className="mt-2 text-sm text-stone-600">
+                    Privacy notice: draft for the owner to review.
+                  </p>
+                  {fieldError("consent")}
+                </div>
                 <button
                   type="submit"
                   className="site-button w-full sm:w-auto"
                   disabled={submitting}
-                  aria-busy={submitting}
                 >
-                  {submitting ? "Sending inquiry…" : "Send Project Inquiry"}
+                  {submitting ? "Sending inquiry…" : "Send an Inquiry"}
                 </button>
               </fieldset>
+              <p role="status" aria-live="polite" className="text-sm">
+                {submitting ? "Sending your inquiry. Please wait." : ""}
+              </p>
             </form>
+            <p className="mt-6 text-sm text-stone-600">
+              You can also email{" "}
+              <a
+                className="underline break-words"
+                href={`mailto:${CONTACT_EMAIL}`}
+              >
+                {CONTACT_EMAIL}
+              </a>
+              .
+            </p>
           </div>
           <aside className="border-t-2 border-[#b48b20] pt-6">
             <p className="site-eyebrow">Prefer a conversation?</p>
             <h2 className="mb-8">Reach us directly.</h2>
             <div className="divide-y divide-stone-200">
-              {contact.cards.map((card) => (
-                <section className="py-5 first:pt-0" key={card.id}>
-                  <h3 className="mb-3">{card.title}</h3>
-                  {card.lines.map((line, index) =>
-                    card.kind === "phone" ? (
-                      <a
-                        className="block py-2 underline underline-offset-4"
-                        key={index}
-                        href={phoneHref(line)}
-                      >
-                        {line}
-                      </a>
-                    ) : card.kind === "email" ? (
-                      <a
-                        className="block py-2 underline underline-offset-4 break-words"
-                        key={index}
-                        href={`mailto:${line}`}
-                      >
-                        {line}
-                      </a>
-                    ) : (
-                      <p className="text-stone-600" key={index}>
-                        {line}
-                      </p>
-                    ),
-                  )}
-                  {card.note && (
-                    <p className="text-sm text-stone-600 mt-2">{card.note}</p>
-                  )}
-                </section>
-              ))}
+              <section className="py-5">
+                <h3>Email</h3>
+                <a
+                  className="block py-2 underline break-words"
+                  href={`mailto:${CONTACT_EMAIL}`}
+                >
+                  {CONTACT_EMAIL}
+                </a>
+              </section>
+              {contact.cards
+                .filter((card) => card.kind !== "email")
+                .map((card) => (
+                  <section className="py-5 first:pt-0" key={card.id}>
+                    <h3 className="mb-3">{card.title}</h3>
+                    {card.lines.map((line, index) =>
+                      card.kind === "phone" ? (
+                        <a
+                          className="block py-2 underline underline-offset-4"
+                          key={index}
+                          href={phoneHref(line)}
+                        >
+                          {line}
+                        </a>
+                      ) : card.kind === "email" ? (
+                        <a
+                          className="block py-2 underline underline-offset-4 break-words"
+                          key={index}
+                          href={`mailto:${line}`}
+                        >
+                          {line}
+                        </a>
+                      ) : (
+                        <p className="text-stone-600" key={index}>
+                          {line}
+                        </p>
+                      ),
+                    )}
+                    {card.note && (
+                      <p className="text-sm text-stone-600 mt-2">{card.note}</p>
+                    )}
+                  </section>
+                ))}
             </div>
           </aside>
         </div>

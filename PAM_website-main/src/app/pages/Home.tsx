@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { InquiryCTA, ProcessSteps } from "../components/WebsiteSections";
 import { WebsiteProjectCard } from "../components/WebsiteProjectCard";
 import { useWebsiteContent } from "../portal/content";
+import { BookingButton } from "../components/BookingButton";
 export function Home() {
   const { content, loading, error } = useWebsiteContent();
   const projects = [...content.projects]
@@ -27,9 +28,7 @@ export function Home() {
               step.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/contact" className="site-button">
-                Discuss Your Project <ArrowRight size={18} aria-hidden="true" />
-              </Link>
+              <BookingButton />
               <Link
                 to="/services"
                 className="site-button site-button-secondary"
@@ -78,6 +77,7 @@ export function Home() {
                 />
               ))}
             </div>
+            <BookingButton className="mt-8" />
           </div>
         </section>
       )}
@@ -124,6 +124,7 @@ export function Home() {
               </article>
             ))}
           </div>
+          <BookingButton className="mt-8" />
         </div>
       </section>
       <section className="site-section bg-[#f0f1ea]">

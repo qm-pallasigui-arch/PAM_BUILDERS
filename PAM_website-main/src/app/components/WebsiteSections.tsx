@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
+import { BookingButton } from "./BookingButton";
 import { processSteps } from "../website/services";
 
 export function WebsiteIntro({
@@ -35,9 +36,12 @@ export function InquiryCTA() {
             conversation.
           </p>
         </div>
-        <Link className="site-button" to="/contact">
-          Discuss Your Project <ArrowRight aria-hidden="true" size={18} />
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <BookingButton />
+          <Link className="site-button site-button-secondary" to="/contact">
+            Send an Inquiry <ArrowRight aria-hidden="true" size={18} />
+          </Link>
+        </div>
       </div>
     </section>
   );

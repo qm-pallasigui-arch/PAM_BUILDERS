@@ -1,5 +1,6 @@
-﻿import { Link } from "react-router";
+import { Link } from "react-router";
 import { useWebsiteContent } from "../portal/content";
+import { CONTACT_EMAIL } from "../../shared/inquiry";
 import { phoneHref } from "./ContentCards";
 export function Footer() {
   const { content } = useWebsiteContent();
@@ -7,9 +8,7 @@ export function Footer() {
   const phones = cards
     .filter((card) => card.kind === "phone")
     .flatMap((card) => card.lines);
-  const emails = cards
-    .filter((card) => card.kind === "email")
-    .flatMap((card) => card.lines);
+  const emails = [CONTACT_EMAIL];
   const address = cards.find((card) => card.kind === "address");
   return (
     <footer className="site-footer">
@@ -66,6 +65,7 @@ export function Footer() {
             &copy; {new Date().getFullYear()} PAM Builders Construction
             Corporation.
           </span>
+          <Link to="/privacy">Privacy notice (draft)</Link>
           <Link to="/portal/login">Staff portal</Link>
         </div>
       </div>

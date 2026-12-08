@@ -2,6 +2,7 @@
 import { Link, useLocation } from "react-router";
 import { Menu, X } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
+import { BookingButton } from "./BookingButton";
 const links = [
   { to: "/", label: "Home" },
   { to: "/services", label: "Services" },
@@ -62,9 +63,7 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-2 sm:gap-4">
-          <Link to="/contact" className="site-button">
-            Discuss Your Project
-          </Link>
+          <BookingButton />
           <button
             ref={toggle}
             type="button"
@@ -99,6 +98,7 @@ export function Header() {
               {link.label}
             </Link>
           ))}
+          <BookingButton onClick={() => setOpen(false)} />
           <Link
             className="text-sm text-stone-600 border-t mt-3"
             to="/portal/login"

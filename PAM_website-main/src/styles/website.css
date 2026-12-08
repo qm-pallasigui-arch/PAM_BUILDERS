@@ -410,3 +410,12 @@
     transition: none !important;
   }
 }
+.website-shell .site-form input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 1.25rem;
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+  padding: 0;
+  accent-color: #806015;
+}

@@ -88,7 +88,7 @@ export function Projects() {
           )}
         </div>
       </section>
-      {content.projects.length > 0 && <InquiryCTA />}
+      <InquiryCTA />
     </div>
   );
 }
