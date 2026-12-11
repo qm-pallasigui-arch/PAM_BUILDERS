@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router";
-import { HardHat, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+import { BrandLogo } from "../../components/BrandLogo";
 import { useAuth } from "../../portal/auth";
 import { Button } from "../../portal/Button";
 import { Input } from "../../components/ui/input";
@@ -32,12 +33,14 @@ export function PortalLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-[#f4f4ed] flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-6">
-          <HardHat className="h-10 w-10 text-orange-500 mb-2" />
-          <h1 className="text-white text-xl font-semibold">PAM Builders Portal</h1>
-          <p className="text-gray-400 text-sm">Construction Project Tracking & Progress Monitoring</p>
+          <Link to="/" className="mb-4" aria-label="PAM Builders home">
+            <BrandLogo className="w-48 p-3" />
+          </Link>
+          <h1 className="text-gray-950 text-xl font-semibold">PAM Builders Portal</h1>
+          <p className="text-gray-600 text-sm">Construction Project Tracking & Progress Monitoring</p>
         </div>
 
         <Card>
@@ -84,7 +87,7 @@ export function PortalLogin() {
                   required
                 />
               </div>
-              <Button type="submit" className="w-full bg-orange-600 hover:bg-orange-700" disabled={submitting}>
+              <Button type="submit" className="w-full bg-amber-300 text-gray-950 hover:bg-amber-200" disabled={submitting}>
                 {submitting ? "Signing in…" : "Sign in"}
               </Button>
             </form>
@@ -92,7 +95,7 @@ export function PortalLogin() {
 
           </CardContent>
         </Card>
-        <Button asChild variant="outline" className="mt-6 w-full border-orange-500 bg-orange-500/10 text-orange-200 hover:bg-orange-500/20 hover:text-orange-100"><Link to="/">Back to PAM Builders website</Link></Button>
+        <Button asChild variant="outline" className="mt-6 w-full border-orange-500 bg-orange-500/10 text-amber-900 hover:bg-orange-500/20 hover:text-amber-950"><Link to="/">Back to PAM Builders website</Link></Button>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { PageHeader } from "../../portal/PageHeader";
 import { AddCard } from "../../portal/AddCard";
 import { toast } from "sonner";
 import { useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { ContentState } from "../../portal/ContentState";
 import type { MilestoneStatus } from "../../portal/types";
 import { Check } from "lucide-react";
@@ -22,6 +23,9 @@ import {
 import { isMilestoneDelayed, formatDate } from "../../portal/utils";
 
 export function Milestones() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const onlyOverdue = searchParams.get("status") === "overdue";
+  const projectFilter = searchParams.get("project");
   const { projects, milestones, addMilestone, setMilestoneStatus } = usePortalData();
   const [submitting, setSubmitting] = useState(false);
   const [open, setOpen] = useState(false);
@@ -43,7 +47,7 @@ export function Milestones() {
     dueDate: "",
   });
 
-  const sorted = [...milestones].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const sorted = milestones.filter(m => (!onlyOverdue || isMilestoneDelayed(m)) && (!projectFilter || String(m.projectId) === projectFilter)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
   const handleCreate = async () => {
     if (submitting) return;
@@ -106,16 +110,17 @@ export function Milestones() {
         </Dialog>
       </div>
 
+      <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2"><input type="checkbox" checked={onlyOverdue} onChange={event => setSearchParams(current => { const next = new URLSearchParams(current); if (event.target.checked) next.set("status", "overdue"); else next.delete("status"); return next; })} /> Overdue only</label>{projectFilter && <Button variant="outline" onClick={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("project"); return next; })}>Clear project filter</Button>}</div>
       {projects.length === 0 && <p className="text-sm text-gray-600">A project must be available before you can create a milestone.</p>}
       {projects.length > 0 && <AddCard buttonRef={addCardRef} title="Add milestone" description="Set a deadline and track an important project outcome." onClick={() => setOpen(true)} />}
-      {sorted.length === 0 && <ContentState title="No milestones yet" description="Milestones track important deadlines and completion across your projects." />}
+      {sorted.length === 0 && <ContentState title={onlyOverdue ? "No overdue milestones" : "No milestones to show"} description={onlyOverdue ? "There are no unfinished milestones past their due date in this view." : "Milestones track important deadlines and completion across your projects."} />}
       {sorted.length > 0 && <Card>
         <CardContent className="pt-6 space-y-2">
           {sorted.map((m) => {
             const project = projects.find((p) => p.id === m.projectId);
             const delayed = isMilestoneDelayed(m);
             return (
-              <div key={m.id} className="flex flex-wrap gap-3 items-center justify-between py-2 border-b last:border-b-0">
+              <div key={m.id} id={`milestone-${m.id}`} className="scroll-mt-20 flex flex-wrap gap-3 items-center justify-between py-2 border-b last:border-b-0">
                 <div>
                   <p className="font-medium text-gray-900">{m.title}</p>
                   <p className="text-sm text-gray-500">{project?.name} · Due {formatDate(m.dueDate)}</p>

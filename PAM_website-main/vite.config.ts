@@ -10,7 +10,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
-  server: { proxy: { '/api/portal': { target: 'http://127.0.0.1:3001', changeOrigin: false } } },
+  server: { proxy: { '/api/contact': { target: 'http://127.0.0.1:3001', changeOrigin: false }, '/api/portal': { target: 'http://127.0.0.1:3001', changeOrigin: false } } },
   resolve: {
     alias: {
       // Alias @ to the src directory

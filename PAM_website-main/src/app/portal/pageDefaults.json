@@ -4,14 +4,14 @@
       "id": "ronald",
       "name": "Ronald M. Milana",
       "role": "Founder & Lead Architect",
-      "experience": "35+ years in construction",
+      "experience": "",
       "image": ""
     },
     {
       "id": "lyza",
       "name": "Lyza Punzalan",
       "role": "Project Manager",
-      "experience": "20+ years in project management",
+      "experience": "",
       "image": ""
     }
   ],
@@ -44,7 +44,7 @@
         "lines": [
           "pambuildersconstruction@gmail.com"
         ],
-        "note": "We'll respond within 24 hours"
+        "note": ""
       },
       {
         "id": "office",
@@ -69,7 +69,7 @@
       }
     ],
     "emergency": {
-      "enabled": true,
+      "enabled": false,
       "title": "Need Emergency Service?",
       "description": "We offer 24/7 emergency response for urgent construction issues",
       "phone": "+63 915 1688 197"

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import pageDefaults from "./pageDefaults.json";
+import { preparePublicContent } from "../website/publicContent";
 export interface Leader {
   id: string;
   name: string;
@@ -66,14 +67,17 @@ export const emptyContent: WebsiteContent = {
   birUrl: "",
 };
 export function useWebsiteContent(admin = false) {
-  const [content, setContent] = useState<WebsiteContent>(emptyContent),
+  const [content, setContent] = useState<WebsiteContent>(() => admin ? emptyContent : preparePublicContent(emptyContent)),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
   useEffect(() => {
     let active = true;
     api<WebsiteContent>(admin ? "content" : "public-content")
       .then((c) => {
-        if (active) setContent({ ...defaultPages, ...c });
+        if (active) {
+          const merged = { ...defaultPages, ...c };
+          setContent(admin ? merged : preparePublicContent(merged));
+        }
       })
       .catch((e) => {
         if (active) setError(e.message);

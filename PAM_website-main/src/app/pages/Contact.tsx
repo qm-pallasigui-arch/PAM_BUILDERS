@@ -1,284 +1,475 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router";
 import { useWebsiteContent } from "../portal/content";
-import { ContactInfoCard, phoneHref } from "../components/ContentCards";
-import { useState } from "react";
-import { Phone, Send } from "lucide-react";
-import { Button } from "../components/ui/button";
-import { Card, CardContent } from "../components/ui/card";
-import { Input } from "../components/ui/input";
-import { Textarea } from "../components/ui/textarea";
-import { Label } from "../components/ui/label";
-import { toast } from "sonner";
+import { phoneHref } from "../components/ContentCards";
+import { BookingButton } from "../components/BookingButton";
+import {
+  emptyInquiry,
+  readInquiryDraft,
+  saveInquiryDraft,
+} from "../website/inquiryDraft";
+import {
+  CONTACT_EMAIL,
+  PROJECT_TYPES,
+  inquirySchema,
+} from "../../shared/inquiry";
 
+const emptyForm = emptyInquiry;
 export function Contact() {
   const { content } = useWebsiteContent();
   const contact = content.contact;
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    projectType: "",
-    message: "",
+  const [params] = useSearchParams();
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [draftNotice, setDraftNotice] = useState("");
+  const [form, setForm] = useState(() => {
+    let draft: typeof emptyForm | null = null;
+    try {
+      draft = readInquiryDraft(window.sessionStorage);
+    } catch {
+      /* Storage may be disabled; the form remains usable. */
+    }
+    const service = (params.get("service") ?? "").slice(0, 120);
+    const project = (params.get("project") ?? "").slice(0, 200);
+    const context = [
+      service ? `Service of interest: ${service}` : "",
+      project ? `Project reference: ${project}` : "",
+    ].filter((line) => line && !draft?.message.includes(line));
+    const message = [draft?.message ?? "", ...context]
+      .filter(Boolean)
+      .join("\n");
+    return {
+      ...emptyForm,
+      ...draft,
+      projectType:
+        draft?.projectType ||
+        (PROJECT_TYPES.some((type) => type === service) ? service : ""),
+      message: message.length <= 4000 ? message : (draft?.message ?? ""),
+    };
   });
-
-  // Honeypot: invisible to real users, bots fill it automatically — used to block spam silently
   const [honeypot, setHoneypot] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [phoneError, setPhoneError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    // client-side phone validation before submitting
-    const phoneDigits = (formData.phone || "").replace(/\D/g, "");
-    if (!phoneDigits) {
-      setPhoneError("Phone number is required");
-      toast.error("Please enter a valid phone number.");
+  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+  const feedback = useRef<HTMLDivElement>(null);
+  const lock = useRef(false);
+  useEffect(() => {
+    try {
+      setDraftSaved(saveInquiryDraft(window.sessionStorage, form));
+    } catch {
+      setDraftSaved(false);
+    }
+  }, [form]);
+  useEffect(() => {
+    if (error || success) feedback.current?.focus();
+  }, [error, success]);
+  const change = (key: keyof typeof form, value: string | boolean) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    setErrors((current) => ({ ...current, [key]: "" }));
+    setSuccess(false);
+    setDraftNotice("");
+  };
+  const fieldError = (key: string) =>
+    errors[key] ? (
+      <p id={`${key}-error`} className="mt-2 text-sm text-red-800">
+        {errors[key]}
+      </p>
+    ) : null;
+  const describedBy = (key: string) =>
+    errors[key] ? `${key}-error` : undefined;
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (lock.current) return;
+    setError("");
+    setSuccess(false);
+    const parsed = inquirySchema.safeParse({ ...form, honeypot });
+    if (!parsed.success) {
+      const fields = Object.fromEntries(
+        parsed.error.issues.map((issue) => [
+          String(issue.path[0]),
+          issue.message,
+        ]),
+      );
+      setErrors(fields);
+      const first = event.currentTarget.elements.namedItem(
+        String(parsed.error.issues[0].path[0]),
+      );
+      if (first instanceof HTMLElement) first.focus();
       return;
     }
-    if (phoneDigits.length < 7 || phoneDigits.length > 15) {
-      setPhoneError("Enter a valid phone number (7–15 digits)");
-      toast.error("Please enter a valid phone number.");
-      return;
-    }
-
-    setIsSubmitting(true);
-
+    setErrors({});
+    lock.current = true;
+    setSubmitting(true);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...formData, honeypot }),
+        body: JSON.stringify(parsed.data),
+        signal: controller.signal,
       });
-
-      // Some endpoints return an empty body or plain text. Safely handle that.
-      const text = await response.text();
-      let data: any = {};
-      try {
-        data = text ? JSON.parse(text) : {};
-      } catch (parseErr) {
-        // Not JSON — preserve raw text under `message`
-        data = { message: text };
+      const result = await response.json().catch(() => null);
+      if (!response.ok || result?.success !== true) {
+        if (response.status === 400 && result?.fields) setErrors(result.fields);
+        throw new Error(
+          response.status === 429
+            ? "Too many attempts. Please wait ten minutes or email us. Your details have been kept."
+            : "We could not confirm sending. Your details have been kept. Please try again or email us.",
+        );
       }
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || "Something went wrong.");
-      }
-
-      toast.success("Message sent successfully. Thank you for contacting us.");
-      setFormData({
-        name: "",
-        email: "",
-        phone: "",
-        projectType: "",
-        message: "",
-      });
+      setSuccess(true);
+      setForm({ ...emptyForm });
       setHoneypot("");
-    } catch (err: any) {
-      toast.error(
-        err.message || "Failed to send. Please try again or call us directly.",
+    } catch (failure) {
+      setError(
+        failure instanceof Error &&
+          failure.name !== "AbortError" &&
+          failure.message.startsWith("Too many")
+          ? failure.message
+          : "We could not confirm sending. Your details have been kept. Please try again or email us.",
       );
     } finally {
-      setIsSubmitting(false);
+      window.clearTimeout(timeout);
+      lock.current = false;
+      setSubmitting(false);
     }
   };
-
-  const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
-  ) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // allow only digits; strip all non-digit characters
-    const raw = e.target.value || "";
-    const digits = raw.replace(/\D/g, "");
-    setFormData({ ...formData, phone: digits });
-
-    // basic validation: require 7-15 digits
-    if (!digits) {
-      setPhoneError("Phone number is required");
-    } else if (digits.length < 7 || digits.length > 15) {
-      setPhoneError("Enter a valid phone number (7–15 digits)");
-    } else {
-      setPhoneError(null);
-    }
-  };
-
   return (
-    <div>
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-orange-600 to-orange-700 text-white py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-4xl md:text-5xl mb-6">{contact.title}</h1>
-          <p className="text-xl text-orange-100 max-w-3xl mx-auto">
-            {contact.intro}
+    <div className="contact-page">
+      <section className="contact-intro">
+        <div className="site-container">
+          <p className="site-eyebrow">Contact PAM</p>
+          <h1>Let’s discuss your project.</h1>
+          <p className="contact-intro-copy">
+            Choose a time to talk, or send us your project details.
           </p>
+          <nav className="contact-quick-links" aria-label="Quick contact">
+            {contact.cards
+              .filter((card) => card.kind === "phone")
+              .flatMap((card) => card.lines)
+              .slice(0, 1)
+              .map((phone) => (
+                <a key={phone} className="site-link" href={phoneHref(phone)}>
+                  Call PAM<span className="sr-only"> at {phone}</span>
+                </a>
+              ))}
+            <a className="site-link" href={`mailto:${CONTACT_EMAIL}`}>
+              Email PAM<span className="sr-only"> at {CONTACT_EMAIL}</span>
+            </a>
+          </nav>
         </div>
       </section>
-
-      {/* Contact Content */}
-      <section className="py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            {/* Contact Form */}
-            <div className="min-w-0">
-              <Card>
-                <CardContent className="p-5 sm:p-8">
-                  <h2 className="text-2xl font-semibold mb-6">
-                    {contact.formTitle}
-                  </h2>
-                  <form onSubmit={handleSubmit} className="space-y-6">
-                    {/* Honeypot field — hidden from humans, traps bots */}
-                    <div
-                      style={{
-                        position: "absolute",
-                        left: "-9999px",
-                        opacity: 0,
-                        pointerEvents: "none",
-                      }}
-                      aria-hidden="true"
-                    >
-                      <label htmlFor="website">Leave this blank</label>
-                      <input
-                        id="website"
-                        name="website"
-                        type="text"
-                        tabIndex={-1}
-                        autoComplete="off"
-                        value={honeypot}
-                        onChange={(e) => setHoneypot(e.target.value)}
-                      />
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-6">
-                      <div>
-                        <Label htmlFor="name">Full Name *</Label>
-                        <Input
-                          id="name"
-                          name="name"
-                          value={formData.name}
-                          onChange={handleChange}
+      <section className="contact-content">
+        <div className="site-container">
+          <section
+            className="contact-booking"
+            aria-labelledby="booking-heading"
+          >
+            <div>
+              <h2 id="booking-heading">Start with a conversation.</h2>
+              <p>Phone call or in-person meeting</p>
+            </div>
+            <BookingButton />
+          </section>
+          <div className="contact-grid">
+            <div className="contact-inquiry">
+              <h2 className="mb-2" id="inquiry-heading">
+                Send an Inquiry
+              </h2>
+              <p className="text-stone-600 mb-6">
+                Prefer to write? All fields below are required.
+              </p>
+              {(error || success) && (
+                <div
+                  ref={feedback}
+                  tabIndex={-1}
+                  role={error ? "alert" : "status"}
+                  className={`mb-6 border-l-4 p-5 ${error ? "border-red-700 bg-red-50 text-red-900" : "border-green-700 bg-green-50 text-green-900"}`}
+                >
+                  {error ||
+                    "Your inquiry has been sent. The team will review your details and contact you to discuss the scope."}
+                  {error && (
+                    <p className="mt-2">
+                      Email:{" "}
+                      <a
+                        className="underline break-words"
+                        href={`mailto:${CONTACT_EMAIL}`}
+                      >
+                        {CONTACT_EMAIL}
+                      </a>
+                    </p>
+                  )}
+                </div>
+              )}
+              <form
+                className="site-form"
+                onSubmit={submit}
+                aria-labelledby="inquiry-heading"
+                aria-busy={submitting}
+              >
+                <div className="absolute -left-[9999px]" aria-hidden="true">
+                  <label htmlFor="website">Leave this blank</label>
+                  <input
+                    id="website"
+                    name="honeypot"
+                    value={honeypot}
+                    onChange={(event) => setHoneypot(event.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    maxLength={200}
+                  />
+                </div>
+                <fieldset disabled={submitting} className="space-y-5">
+                  <div className="grid sm:grid-cols-2 gap-5">
+                    {(
+                      [
+                        ["name", "Full name", "text", "name", 120],
+                        ["phone", "Mobile number", "tel", "tel", 30],
+                        ["email", "Email address", "email", "email", 254],
+                      ] as const
+                    ).map(([key, label, type, autocomplete, max]) => (
+                      <div key={key}>
+                        <label htmlFor={key}>{label}</label>
+                        <input
+                          id={key}
+                          name={key}
+                          type={type}
+                          autoComplete={autocomplete}
                           required
-                          placeholder="Juan dela Cruz"
-                          className="mt-1"
+                          maxLength={max}
+                          value={form[key]}
+                          onChange={(event) => change(key, event.target.value)}
+                          aria-invalid={!!errors[key]}
+                          aria-describedby={describedBy(key)}
                         />
-                        {/* REPLACE: update placeholder to a locally familiar name if preferred */}
+                        {fieldError(key)}
                       </div>
-                      <div>
-                        <Label htmlFor="email">Email Address *</Label>
-                        <Input
-                          id="email"
-                          name="email"
-                          type="email"
-                          value={formData.email}
-                          onChange={handleChange}
-                          required
-                          placeholder="juan@example.com"
-                          className="mt-1"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-6">
-                      <div>
-                        <Label htmlFor="phone">Phone Number *</Label>
-                        <Input
-                          id="phone"
-                          name="phone"
-                          type="tel"
-                          inputMode="numeric"
-                          pattern="\d*"
-                          value={formData.phone}
-                          onChange={handlePhoneChange}
-                          required
-                          placeholder="09123456789"
-                          className="mt-1"
-                        />
-                        {phoneError && (
-                          <p className="text-sm text-red-600 mt-1">
-                            {phoneError}
-                          </p>
-                        )}
-                      </div>
-                      <div>
-                        <Label htmlFor="projectType">Project Type *</Label>
-                        <select
-                          id="projectType"
-                          name="projectType"
-                          value={formData.projectType}
-                          onChange={handleChange}
-                          required
-                          className="mt-1 w-full h-10 px-3 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-orange-600"
-                        >
-                          <option value="">Select a project type</option>
-                          {contact.projectTypes.map((type) => (
-                            <option key={type} value={type}>
-                              {type}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
+                    ))}
                     <div>
-                      <Label htmlFor="message">Project Details *</Label>
-                      <Textarea
-                        id="message"
-                        name="message"
-                        value={formData.message}
-                        onChange={handleChange}
+                      <label htmlFor="projectType">Project type</label>
+                      <select
+                        id="projectType"
+                        name="projectType"
                         required
-                        rows={6}
-                        placeholder="Tell us about your project, timeline, and any specific requirements..."
-                        className="mt-1"
-                      />
+                        value={form.projectType}
+                        onChange={(event) =>
+                          change("projectType", event.target.value)
+                        }
+                        aria-invalid={!!errors.projectType}
+                        aria-describedby={describedBy("projectType")}
+                      >
+                        <option value="">Choose a project type</option>
+                        {PROJECT_TYPES.map((option) => (
+                          <option key={option}>{option}</option>
+                        ))}
+                      </select>
+                      {fieldError("projectType")}
                     </div>
-
-                    <Button
-                      type="submit"
-                      size="lg"
-                      disabled={isSubmitting}
-                      className="w-full bg-orange-600 hover:bg-orange-700 disabled:opacity-60"
+                  </div>
+                  <div>
+                    <label htmlFor="projectLocation">Project location</label>
+                    <input
+                      id="projectLocation"
+                      name="projectLocation"
+                      autoComplete="off"
+                      required
+                      maxLength={200}
+                      value={form.projectLocation}
+                      onChange={(event) =>
+                        change("projectLocation", event.target.value)
+                      }
+                      aria-invalid={!!errors.projectLocation}
+                      aria-describedby={
+                        describedBy("projectLocation") ?? "location-help"
+                      }
+                    />
+                    <p
+                      id="location-help"
+                      className="mt-2 text-sm text-stone-600"
                     >
-                      {isSubmitting ? "Sending..." : "Send Message"}
-                      {!isSubmitting && <Send className="ml-2 h-5 w-5" />}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
+                      City or municipality and province are enough for an
+                      initial inquiry.
+                    </p>
+                    {fieldError("projectLocation")}
+                  </div>
+                  <div>
+                    <label htmlFor="message">Message</label>
+                    <textarea
+                      id="message"
+                      name="message"
+                      required
+                      maxLength={4000}
+                      rows={4}
+                      value={form.message}
+                      onChange={(event) =>
+                        change("message", event.target.value)
+                      }
+                      aria-invalid={!!errors.message}
+                      aria-describedby={
+                        describedBy("message") ?? "message-help"
+                      }
+                    />
+                    <p
+                      id="message-help"
+                      className="mt-2 text-sm text-stone-600"
+                    >
+                      Describe the work and any timeline you have in mind.
+                      Please avoid sensitive personal information.
+                    </p>
+                    {fieldError("message")}
+                  </div>
+                  <div>
+                    <div className="flex items-start gap-3">
+                      <input
+                        id="consent"
+                        name="consent"
+                        type="checkbox"
+                        required
+                        checked={form.consent}
+                        onChange={(event) =>
+                          change("consent", event.target.checked)
+                        }
+                        aria-invalid={!!errors.consent}
+                        aria-describedby={
+                          describedBy("consent") ?? "privacy-draft"
+                        }
+                      />
+                      <label htmlFor="consent">
+                        I have read the{" "}
+                        <Link
+                          className="underline"
+                          to="/privacy"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          privacy notice
+                          <span className="sr-only"> (opens in a new tab)</span>
+                        </Link>{" "}
+                        and consent to PAM Builders using my details to respond
+                        to this inquiry.
+                      </label>
+                    </div>
+                    <p
+                      id="privacy-draft"
+                      className="mt-2 text-sm text-stone-600"
+                    >
+                      Privacy notice: draft for the owner to review.
+                    </p>
+                    {fieldError("consent")}
+                  </div>
+                  <button
+                    type="submit"
+                    className="site-button w-full sm:w-auto"
+                    disabled={submitting}
+                  >
+                    {submitting ? "Sending inquiry…" : "Send an Inquiry"}
+                  </button>
+                </fieldset>
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="contact-send-status text-sm"
+                >
+                  {submitting ? "Sending your inquiry. Please wait." : ""}
+                </p>
+              </form>
+              <p className="mt-4 text-sm text-stone-600">
+                The team will review your details and contact you to discuss the
+                scope.
+              </p>
+              <div className="inquiry-draft-controls">
+                <p className="text-sm text-stone-600">
+                  {draftSaved
+                    ? "Your unfinished inquiry is saved in this tab for up to 24 hours."
+                    : "Your details stay on this page while it is open."}
+                </p>
+                <button
+                  type="button"
+                  className="site-link"
+                  disabled={submitting}
+                  onClick={() => {
+                    setForm({ ...emptyForm });
+                    setErrors({});
+                    setError("");
+                    setSuccess(false);
+                    setHoneypot("");
+                    setDraftNotice("Draft cleared.");
+                    document.getElementById("name")?.focus();
+                  }}
+                >
+                  Clear draft
+                </button>
+              </div>
+              <p className="text-sm" role="status">
+                {draftNotice}
+              </p>
             </div>
-
-            {/* Contact Information */}
-            <div className="grid min-w-0 content-start gap-4 sm:grid-cols-2 lg:grid-cols-1">
-              {contact.cards.map((card) => (
-                <ContactInfoCard key={card.id} card={card} />
-              ))}
-            </div>
+            <aside
+              className="contact-details"
+              aria-labelledby="contact-details-heading"
+            >
+              <h2 id="contact-details-heading">Contact details</h2>
+              <div className="divide-y divide-stone-200">
+                <section className="py-5">
+                  <h3>Email</h3>
+                  <a
+                    className="block py-2 underline break-words"
+                    href={`mailto:${CONTACT_EMAIL}`}
+                  >
+                    {CONTACT_EMAIL}
+                  </a>
+                </section>
+                {contact.cards
+                  .filter((card) => card.kind !== "email")
+                  .map((card) => (
+                    <section className="py-5 first:pt-0" key={card.id}>
+                      <h3 className="mb-3">{card.title}</h3>
+                      {card.lines.map((line, index) =>
+                        card.kind === "phone" ? (
+                          <a
+                            className="block py-2 underline underline-offset-4"
+                            key={index}
+                            href={phoneHref(line)}
+                          >
+                            {line}
+                          </a>
+                        ) : card.kind === "email" ? (
+                          <a
+                            className="block py-2 underline underline-offset-4 break-words"
+                            key={index}
+                            href={`mailto:${line}`}
+                          >
+                            {line}
+                          </a>
+                        ) : (
+                          <p className="text-stone-600" key={index}>
+                            {line}
+                          </p>
+                        ),
+                      )}
+                      {card.note && (
+                        <p className="text-sm text-stone-600 mt-2">
+                          {card.note}
+                        </p>
+                      )}
+                    </section>
+                  ))}
+              </div>
+            </aside>
           </div>
         </div>
       </section>
-
-      {/* Emergency Contact */}
       {contact.emergency.enabled && (
-        <section className="bg-orange-600 text-white py-12">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <h2 className="text-2xl md:text-3xl mb-4">
-              {contact.emergency.title}
-            </h2>
-            <p className="text-lg text-orange-100 mb-6">
-              {contact.emergency.description}
-            </p>
-            {/* REPLACE: your actual phone number in the href below */}
-            <a href={phoneHref(contact.emergency.phone)}>
-              <Button
-                size="lg"
-                variant="outline"
-                className="bg-white text-orange-600 hover:bg-gray-100 border-white"
-              >
-                <Phone className="mr-2 h-5 w-5" />
-                {contact.emergency.phone}
-              </Button>
+        <section className="site-section site-cta">
+          <div className="site-container">
+            <h2>{contact.emergency.title}</h2>
+            <p className="mt-4">{contact.emergency.description}</p>
+            <a
+              className="site-button mt-6"
+              href={phoneHref(contact.emergency.phone)}
+            >
+              {contact.emergency.phone}
             </a>
           </div>
         </section>

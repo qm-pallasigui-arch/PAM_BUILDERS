@@ -59,7 +59,7 @@ node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'
 
 Copy the result into `SESSION_SECRET`. Choose each staff password with at least 12 characters and at most 72 UTF-8 bytes. Keep `.env` private; the repository ignores it. Do not prefix server secrets with `VITE_`.
 
-`BLOB_READ_WRITE_TOKEN` is needed for report photo uploads through a private Vercel Blob store. It can remain blank while setting up login and database access. Contact email settings are separate; the local portal API adapter does not serve the contact form endpoint.
+`BLOB_READ_WRITE_TOKEN` is needed for report photo uploads through a private Vercel Blob store. It can remain blank while setting up login and database access. The local API adapter also serves `/api/contact`. See [CONTACT_BOOKING_SETUP.md](CONTACT_BOOKING_SETUP.md) for the separate inquiry email configuration and delivery checklist.
 
 ## 4. Create the tables
 

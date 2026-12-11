@@ -1,7 +1,8 @@
-// Local adapter for the same handler deployed to Vercel. Vite proxies /api/portal here.
+// Local adapter for the same handler deployed to Vercel. Vite proxies /api/portal and /api/contact here.
 import { createServer } from 'node:http';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import handler from '../api/portal/index.js';
+import contactHandler from '../api/contact.js';
 
 createServer(async (request,response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
@@ -15,11 +16,13 @@ createServer(async (request,response) => {
     const chunks: Buffer[] = []; let size = 0;
     for await (const chunk of request) {
       size += chunk.length;
-      if (size > 4500000) { res.status(413).json({error:'Payload too large.'}); return; }
+      if (size > (url.pathname === '/api/contact' ? 16000 : 4500000)) { res.status(413).json({error:'Payload too large.'}); return; }
       chunks.push(chunk);
     }
     const body = Buffer.concat(chunks).toString('utf8');
     req.body = body ? JSON.parse(body) : {};
-    await handler(req,res);
+    if (url.pathname === '/api/contact') await contactHandler(req,res);
+    else if (url.pathname.startsWith('/api/portal')) await handler(req,res);
+    else res.status(404).json({error:'Not found.'});
   } catch { res.status(400).json({error:'Invalid request body.'}); }
-}).listen(3001,'127.0.0.1',() => console.log('Portal API listening on http://127.0.0.1:3001'));
+}).listen(3001,'127.0.0.1',() => console.log('Website and portal API listening on http://127.0.0.1:3001'));

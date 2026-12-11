@@ -188,6 +188,7 @@ test('upgrade migration applies to the original schema and matches fresh install
     await upgrade.exec("INSERT INTO projects(id,name) VALUES(2,'New pending project');");
     await upgrade.exec(await readFile(new URL('../db/migrations/004_approvals.sql',import.meta.url),'utf8'));
     assert.equal((await upgrade.query<{approval_status:string}>('SELECT approval_status FROM projects WHERE id=2')).rows[0].approval_status,'pending');
+    await upgrade.exec(await readFile(new URL('../db/migrations/005_contact_rate_limits.sql',import.meta.url),'utf8'));
     const columns = "SELECT table_name,column_name,data_type FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position";
     assert.deepEqual((await upgrade.query(columns)).rows,(await pg.query(columns)).rows);
   } finally {await upgrade.close();}

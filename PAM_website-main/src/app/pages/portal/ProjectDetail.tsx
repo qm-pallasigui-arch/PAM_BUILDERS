@@ -13,7 +13,7 @@ import {
   isMilestoneDelayed,
   formatDate,
   formatCurrency,
-  latestProgress,
+  projectProgressSummary,
   projectStatusLabel,
 } from "../../portal/utils";
 
@@ -47,7 +47,7 @@ export function ProjectDetail() {
         <Card><CardContent className="pt-6"><p className="text-sm text-gray-500">Budget</p><p className="font-semibold">{formatCurrency(project.budget)}</p></CardContent></Card>
         <Card><CardContent className="pt-6"><p className="text-sm text-gray-500">Start date</p><p className="font-semibold">{formatDate(project.startDate)}</p></CardContent></Card>
         <Card><CardContent className="pt-6"><p className="text-sm text-gray-500">Sites</p><p className="font-semibold">{projectSites.length}</p></CardContent></Card>
-        <Card><CardContent className="pt-6"><p className="text-sm text-gray-500">Approved progress</p><p className="font-semibold">{latestProgress(project.id, reports)}%</p></CardContent></Card>
+        <Card><CardContent className="pt-6"><p className="text-sm text-gray-500">Progress</p><p className="font-semibold">{projectProgressSummary(project, reports)}</p></CardContent></Card>
       </div>
 
       <div className="flex flex-wrap items-center justify-start gap-3">
@@ -56,7 +56,7 @@ export function ProjectDetail() {
 
       <section className="grid gap-4 sm:grid-cols-2"><Card><CardContent className="pt-6"><p className="text-gray-500">Target completion date</p><p className="font-semibold">{project.endDate?formatDate(project.endDate):'Not set'}</p></CardContent></Card><Card><CardContent className="pt-6"><p className="text-gray-500">Assigned personnel</p><p className="font-semibold">{project.assignedNames?.join(', ')||'No assigned personnel'}</p></CardContent></Card></section>
       <ProjectPermits project={project}/>
-      <Card>
+      <Card id="milestones" className="scroll-mt-20">
         <CardHeader><CardTitle className="text-base">Milestones</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           {projectMilestones.length === 0 && <p className="text-sm text-gray-500">No milestones yet.</p>}

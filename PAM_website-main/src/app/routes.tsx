@@ -2,7 +2,9 @@ import { createBrowserRouter } from "react-router";
 import { Home } from "./pages/Home";
 import { Services } from "./pages/Services";
 import { Projects } from "./pages/Projects";
+import { WebsiteProjectDetail } from "./pages/WebsiteProjectDetail";
 import { About } from "./pages/About";
+import { Privacy } from "./pages/Privacy";
 import { Contact } from "./pages/Contact";
 import { NotFound } from "./pages/NotFound";
 import { Layout } from "./components/Layout";
@@ -33,8 +35,10 @@ export const router = createBrowserRouter([
       { index: true, Component: Home },
       { path: "services", Component: Services },
       { path: "projects", Component: Projects },
+      { path: "projects/:projectId", Component: WebsiteProjectDetail },
       { path: "about", Component: About },
       { path: "contact", Component: Contact },
+      { path: "privacy", Component: Privacy },
       // Catch-all 404 route — must be last
       { path: "*", Component: NotFound },
     ],
