@@ -1,0 +1,140 @@
+:root {
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #252827;
+  background: #f5f5ee;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 280px;
+}
+main {
+  min-height: 100svh;
+  width: min(100% - 3rem, 1080px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding-block: 2rem;
+  border-bottom: 1px solid #dcded7;
+}
+header img {
+  width: 90px;
+  height: auto;
+}
+header p {
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+header span {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #5c625e;
+}
+section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-block: clamp(3rem, 8vh, 6rem);
+}
+.eyebrow {
+  margin: 0 0 1.25rem;
+  padding-left: 0.9rem;
+  border-left: 3px solid #edbd32;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #716024;
+}
+h1 {
+  font-size: clamp(2.25rem, 5.6vw, 4.25rem);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  margin: 0;
+  text-wrap: balance;
+}
+.intro {
+  max-width: 43ch;
+  margin-block: 1.5rem;
+  font-size: 1.05rem;
+  line-height: 1.75;
+  color: #5c625e;
+}
+a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 48px;
+  padding: 0.85rem 1.25rem;
+  border-radius: 3px;
+  background: #edbd32;
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 650;
+  transition: background-color 160ms ease;
+}
+.button:hover {
+  background: #f6cf5e;
+}
+.button:active {
+  background: #d8a823;
+}
+.email {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0.65rem;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+a:focus-visible {
+  outline: 3px solid #987111;
+  outline-offset: 4px;
+}
+footer {
+  border-top: 1px solid #dcded7;
+  padding-block: 1.25rem;
+  color: #5c625e;
+  font-size: 0.85rem;
+}
+@media (max-width: 480px) {
+  main {
+    width: calc(100% - 2rem);
+  }
+  header {
+    padding-block: 1.25rem;
+  }
+  header img {
+    width: 70px;
+  }
+  section {
+    padding-block: 3rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
