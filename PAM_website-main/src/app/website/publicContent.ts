@@ -14,7 +14,13 @@ export function isSampleProject(
 }
 
 export function publicAsset(url: string) {
-  return /^\/api\/portal\/assets\/\d+$/.test(url) ? url : "";
+  return /^\/api\/portal\/assets\/\d+$/.test(url) ||
+    (url.length <= 2_800_000 &&
+      /^data:image\/(?:jpeg|png|webp);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
+        url,
+      ))
+    ? url
+    : "";
 }
 
 export function preparePublicContent(content: WebsiteContent): WebsiteContent {
@@ -24,7 +30,17 @@ export function preparePublicContent(content: WebsiteContent): WebsiteContent {
       .filter(
         (project) => project.published !== false && !isSampleProject(project),
       )
-      .map((project) => ({ ...project, image: publicAsset(project.image) })),
+      .map((project) => ({
+        ...project,
+        image: publicAsset(project.image),
+        caseStudy: project.caseStudy
+          ? {
+              ...project.caseStudy,
+              beforeImage: publicAsset(project.caseStudy.beforeImage ?? ""),
+              afterImage: publicAsset(project.caseStudy.afterImage ?? ""),
+            }
+          : undefined,
+      })),
     leadership: content.leadership.map((person) => ({
       ...person,
       image: publicAsset(person.image),

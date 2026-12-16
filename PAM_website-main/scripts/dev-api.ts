@@ -1,8 +1,9 @@
-// Local adapter for the same handler deployed to Vercel. Vite proxies /api/portal and /api/contact here.
+// Local adapter for the same handlers deployed to Vercel. Vite proxies the portal and contact APIs here.
 import { createServer } from 'node:http';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import handler from '../api/portal/index.js';
 import contactHandler from '../api/contact.js';
+import contactAttachmentsHandler from '../api/contact-attachments.js';
 
 createServer(async (request,response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
@@ -22,6 +23,7 @@ createServer(async (request,response) => {
     const body = Buffer.concat(chunks).toString('utf8');
     req.body = body ? JSON.parse(body) : {};
     if (url.pathname === '/api/contact') await contactHandler(req,res);
+    else if (url.pathname === '/api/contact-attachments') await contactAttachmentsHandler(req,res);
     else if (url.pathname.startsWith('/api/portal')) await handler(req,res);
     else res.status(404).json({error:'Not found.'});
   } catch { res.status(400).json({error:'Invalid request body.'}); }

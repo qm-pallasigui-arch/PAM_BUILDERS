@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useWebsiteContent } from "../portal/content";
 import { CONTACT_EMAIL } from "../../shared/inquiry";
 import { phoneHref } from "./ContentCards";
+import { whatsappHref } from "../website/contactLinks";
 export function Footer() {
   const { content } = useWebsiteContent();
   const cards = content.contact.cards;
@@ -55,6 +56,13 @@ export function Footer() {
                 <a href={`mailto:${email}`}>{email}</a>
               </div>
             ))}
+            {whatsappHref && (
+              <div>
+                <a href={whatsappHref} target="_blank" rel="noreferrer">
+                  WhatsApp
+                </a>
+              </div>
+            )}
             {address && (
               <p className="mt-3 text-stone-300">{address.lines.join(", ")}</p>
             )}
@@ -65,7 +73,7 @@ export function Footer() {
             &copy; {new Date().getFullYear()} PAM Builders Construction
             Corporation.
           </span>
-          <Link to="/privacy">Privacy notice (draft)</Link>
+          <Link to="/privacy">Privacy notice</Link>
           <Link to="/portal/login">Staff portal</Link>
         </div>
       </div>

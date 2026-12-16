@@ -1,14 +1,38 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { isIP } from "node:net";
 import {
+  BUDGET_RANGE_OPTIONS,
   CONTACT_EMAIL,
+  inquiryAttachmentsSchema,
+  inquiryAttachmentSessionSchema,
+  MAX_INQUIRY_ATTACHMENT_BYTES,
+  MAX_INQUIRY_ATTACHMENTS,
+  MAX_INQUIRY_TOTAL_ATTACHMENT_BYTES,
   PRIVACY_VERSION,
   inquirySchema,
 } from "../../src/shared/inquiry.js";
+import {
+  isContactAttachmentUrl,
+  isValidContactAttachment,
+} from "./attachments.js";
 
 export interface ContactDependencies {
-  config: () => { from: string; origin: string; vercel: boolean };
+  config: () => {
+    from: string;
+    to: string;
+    origin: string;
+    vercel: boolean;
+  };
+  attachmentStoreId: () => string;
   limit: (ip: string) => Promise<{ allowed: boolean; retryAfter: number }>;
+  consumeAttachmentSession: (
+    sessionId: string,
+    ip: string,
+  ) => Promise<{ file_count: number; total_bytes: number } | undefined>;
+  getAttachment: (
+    url: string,
+  ) => Promise<{ bytes: Buffer; contentType: string }>;
+  deleteAttachments: (urls: string[]) => Promise<void>;
   send: (email: {
     from: string;
     to: string;
@@ -16,6 +40,7 @@ export interface ContactDependencies {
     subject: string;
     html: string;
     text: string;
+    attachments?: { filename: string; content: Buffer }[];
   }) => Promise<boolean>;
 }
 const escapeHtml = (value: string) =>
@@ -100,48 +125,162 @@ export function createContactHandler(deps: ContactDependencies) {
           ),
         });
     const data = parsed.data;
-    const fields = [
-      ["Name", data.name],
-      ["Mobile number", data.phone],
-      ["Email", data.email],
-      ["Project type", data.projectType],
-      ["Project location", data.projectLocation],
-      ["Message", data.message],
-      [
-        "Privacy consent",
-        `Given on ${new Date().toISOString()}; notice ${PRIVACY_VERSION}`,
-      ],
-    ];
+    const mailAttachments: { filename: string; content: Buffer }[] = [];
+    const cleanupUrls: string[] = [];
     try {
-      const sent = await deps.send({
-        from: config.from,
-        to: CONTACT_EMAIL,
-        replyTo: data.email,
-        subject: `PAM website inquiry: ${data.projectType}`,
-        text: fields
-          .map(([label, value]) => `${label}:\n${value}`)
-          .join("\n\n"),
-        html: fields
-          .map(
-            ([label, value]) =>
-              `<p><strong>${label}</strong><br>${escapeHtml(value).replace(/\n/g, "<br>")}</p>`,
-          )
-          .join(""),
-      });
-      if (!sent)
-        return res
-          .status(502)
-          .json({
-            error:
-              "We could not confirm sending. Please try again or email us.",
+      if (req.body.attachments !== undefined) {
+        const parsedAttachments = inquiryAttachmentsSchema.safeParse(
+          req.body.attachments,
+        );
+        const parsedSession = inquiryAttachmentSessionSchema.safeParse(
+          req.body.attachmentSessionId,
+        );
+        if (
+          !parsedAttachments.success ||
+          !parsedSession.success ||
+          new Set(parsedAttachments.data?.map((file) => file.url)).size !==
+            parsedAttachments.data?.length
+        )
+          return res.status(400).json({
+            error: "Please choose valid photos or PDFs.",
+            fields: {
+              attachments: `Choose up to ${MAX_INQUIRY_ATTACHMENTS} supported files, 5 MB each and 10 MB total.`,
+            },
           });
-      return res.status(200).json({ success: true });
-    } catch {
-      return res
-        .status(502)
-        .json({
+
+        const attachmentStoreId = deps.attachmentStoreId();
+        if (
+          !attachmentStoreId ||
+          !parsedAttachments.data.every((file) =>
+            isContactAttachmentUrl(
+              file.url,
+              attachmentStoreId,
+              parsedSession.data,
+            ),
+          )
+        )
+          return res.status(400).json({
+            error: "Please choose valid photos or PDFs.",
+            fields: { attachments: "Please reselect your files and try again." },
+          });
+
+        const uploadSession = await deps.consumeAttachmentSession(
+          parsedSession.data,
+          ip,
+        );
+        if (
+          !uploadSession ||
+          uploadSession.file_count < parsedAttachments.data.length
+        )
+          return res.status(400).json({
+            error: "Please reselect your files and try again.",
+            fields: { attachments: "These files have expired. Please choose them again." },
+          });
+
+        cleanupUrls.push(...parsedAttachments.data.map((file) => file.url));
+        if (
+          uploadSession.total_bytes > MAX_INQUIRY_TOTAL_ATTACHMENT_BYTES ||
+          uploadSession.file_count > MAX_INQUIRY_ATTACHMENTS
+        )
+          return res.status(400).json({
+            error: "Please choose valid photos or PDFs.",
+            fields: {
+              attachments: "The selected files exceed the attachment limits.",
+            },
+          });
+
+        let totalBytes = 0;
+        for (const file of parsedAttachments.data) {
+          const stored = await deps.getAttachment(file.url);
+          totalBytes += stored.bytes.length;
+          if (
+            !isValidContactAttachment(stored.bytes, stored.contentType) ||
+            stored.bytes.length > MAX_INQUIRY_ATTACHMENT_BYTES ||
+            totalBytes > MAX_INQUIRY_TOTAL_ATTACHMENT_BYTES ||
+            totalBytes > uploadSession.total_bytes
+          )
+            return res.status(400).json({
+              error: "Please choose valid photos or PDFs.",
+              fields: {
+                attachments: "A file is invalid or the selected files exceed 10 MB total.",
+              },
+            });
+          mailAttachments.push({
+            filename: file.name,
+            content: stored.bytes,
+          });
+        }
+      }
+
+      const fields = [
+        ["Name", data.name],
+        ["Mobile number", data.phone],
+        ["Email", data.email],
+        ["Project type", data.projectType],
+        ["Project location", data.projectLocation],
+        [
+          "Budget range",
+          BUDGET_RANGE_OPTIONS.find(
+            (option) => option.value === data.budgetRange,
+          )?.label ?? "Not provided",
+        ],
+        ["Timeline", data.timeline || "Not provided"],
+        ["Message", data.message],
+        [
+          "Attachments",
+          mailAttachments.length
+            ? mailAttachments.map((file) => file.filename).join(", ")
+            : "None",
+        ],
+        [
+          "Privacy consent",
+          `Given on ${new Date().toISOString()}; notice ${PRIVACY_VERSION}`,
+        ],
+      ];
+      let sent: boolean;
+      try {
+        sent = await deps.send({
+          from: config.from,
+          to: config.to,
+          replyTo: data.email,
+          subject: `PAM website inquiry: ${data.projectType}`,
+          text: fields
+            .map(([label, value]) => `${label}:\n${value}`)
+            .join("\n\n"),
+          html: fields
+            .map(
+              ([label, value]) =>
+                `<p><strong>${label}</strong><br>${escapeHtml(value).replace(/\n/g, "<br>")}</p>`,
+            )
+            .join(""),
+          ...(mailAttachments.length ? { attachments: mailAttachments } : {}),
+        });
+      } catch (failure) {
+        console.error("Could not send contact inquiry email.", failure);
+        return res.status(502).json({
           error: "We could not confirm sending. Please try again or email us.",
         });
+      }
+      if (!sent)
+        return res.status(502).json({
+          error: "We could not confirm sending. Please try again or email us.",
+        });
+      return res.status(200).json({ success: true });
+    } catch (failure) {
+      console.error("Could not retrieve contact inquiry attachments.", failure);
+      return res
+        .status(503)
+        .json({
+          error: "We could not access your files. Please choose them again or submit without attachments.",
+        });
+    } finally {
+      if (cleanupUrls.length) {
+        try {
+          await deps.deleteAttachments(cleanupUrls);
+        } catch (failure) {
+          console.error("Could not delete processed contact attachments.", failure);
+        }
+      }
     }
   };
 }

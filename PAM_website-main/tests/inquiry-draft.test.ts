@@ -47,6 +47,36 @@ test("clearing the form removes its draft and drafts expire after 24 hours", () 
   saveInquiryDraft(store, emptyInquiry, 101);
   assert.equal(store.getItem(INQUIRY_DRAFT_KEY), null);
 });
+test("older inquiry drafts remain usable when new optional fields are added", () => {
+  const store = storage();
+  store.setItem(
+    INQUIRY_DRAFT_KEY,
+    JSON.stringify({
+      savedAt: 100,
+      fields: {
+        name: "Visitor",
+        email: "visitor@example.com",
+        phone: "09123456789",
+        projectType: "Renovation",
+        projectLocation: "Marikina",
+        budgetRange: "demo-middle",
+        timeline: "Next summer",
+        message: "Kitchen renovation",
+      },
+    }),
+  );
+  assert.deepEqual(readInquiryDraft(store, 101), {
+    ...emptyInquiry,
+    name: "Visitor",
+    email: "visitor@example.com",
+    phone: "09123456789",
+    projectType: "Renovation",
+    projectLocation: "Marikina",
+    budgetRange: "unsure",
+    timeline: "Next summer",
+    message: "Kitchen renovation",
+  });
+});
 test("corrupt, overlong and unavailable draft storage cannot break the form", () => {
   const store = storage();
   for (const data of [

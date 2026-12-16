@@ -189,6 +189,7 @@ test('upgrade migration applies to the original schema and matches fresh install
     await upgrade.exec(await readFile(new URL('../db/migrations/004_approvals.sql',import.meta.url),'utf8'));
     assert.equal((await upgrade.query<{approval_status:string}>('SELECT approval_status FROM projects WHERE id=2')).rows[0].approval_status,'pending');
     await upgrade.exec(await readFile(new URL('../db/migrations/005_contact_rate_limits.sql',import.meta.url),'utf8'));
+    await upgrade.exec(await readFile(new URL('../db/migrations/006_contact_attachment_uploads.sql',import.meta.url),'utf8'));
     const columns = "SELECT table_name,column_name,data_type FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position";
     assert.deepEqual((await upgrade.query(columns)).rows,(await pg.query(columns)).rows);
   } finally {await upgrade.close();}
@@ -225,7 +226,7 @@ test('website publication filters drafts and private fields and governs file vis
  const upload=await request('assets','POST',{name:'cover.png',contentType:'image/png',data:blobBytes.toString('base64')},cookies[1]);assert.equal(upload.status,201);
  const assetPath=upload.body.url.replace('/api/portal/','');
  assert.equal((await request(assetPath)).status,401);
- const project={id:'public-one',title:'Portfolio',description:'Public description',image:upload.body.url,category:'General',color:null,order:0,published:false,linkedProjectId:1,showClient:false,showBudget:false,showLocation:false};
+ const project={id:'public-one',title:'Portfolio',description:'Public description',image:upload.body.url,category:'General',color:null,order:0,published:false,linkedProjectId:1,showClient:false,showBudget:false,showLocation:false,serviceIds:['renovation'],caseStudy:{scope:'Kitchen renovation',challenges:'Work in an occupied home',outcome:'Completed as agreed',beforeImage:upload.body.url,afterImage:upload.body.url}};
  const content={projects:[project],categories:[{name:'General',color:'#ea580c'}],permitTemplates:['Building permit'],birUrl:''};
  assert.equal((await request('content','PUT',content,cookies[1])).status,200);
  assert.equal((await request('public-content')).body.projects.length,0);
@@ -233,6 +234,7 @@ test('website publication filters drafts and private fields and governs file vis
  assert.equal((await request('content','PUT',content,cookies[1])).status,200);
  const publicProject=(await request('public-content')).body.projects[0];
  assert.ok(publicProject.location);assert.equal(publicProject.budget,undefined);assert.equal(publicProject.client,undefined);assert.equal(publicProject.linkedProjectId,undefined);
+ assert.deepEqual(publicProject.serviceIds,['renovation']);assert.equal(publicProject.caseStudy.scope,'Kitchen renovation');assert.equal(publicProject.caseStudy.beforeImage,upload.body.url);assert.equal(publicProject.caseStudy.afterImage,upload.body.url);
  assert.equal((await request(assetPath)).status,200);
  project.published=false;
  assert.equal((await request('content','PUT',content,cookies[1])).status,200);

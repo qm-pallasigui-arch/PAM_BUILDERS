@@ -88,6 +88,16 @@ const contentSchema = z.object({
             size: z.string().max(100),
           })
           .optional(),
+        serviceIds: z.array(z.string().max(100)).max(20).optional(),
+        caseStudy: z
+          .object({
+            scope: z.string().max(5000).optional(),
+            challenges: z.string().max(5000).optional(),
+            outcome: z.string().max(5000).optional(),
+            beforeImage: assetUrl.optional(),
+            afterImage: assetUrl.optional(),
+          })
+          .optional(),
         category: z.string().max(100),
         color: color.nullable(),
         order: z.number().int(),
@@ -246,9 +256,14 @@ export async function contentRoute(
       throw new HttpError(400, "Names and project IDs must be unique.");
     for (const p of content.projects)
       if (p.linkedProjectId) await projectAccess(db, user, p.linkedProjectId);
+    const projectImages = content.projects.flatMap((project) => [
+      project.image,
+      project.caseStudy?.beforeImage ?? "",
+      project.caseStudy?.afterImage ?? "",
+    ]);
     const urls = [
       content.birUrl,
-      ...content.projects.map((p) => p.image),
+      ...projectImages,
       ...content.leadership.map((p) => p.image),
     ].filter((url) => url.startsWith("/api/portal/assets/"));
     for (const url of urls) {
@@ -261,7 +276,7 @@ export async function contentRoute(
       if (!asset || asset.project_id)
         throw new HttpError(400, "Upload a website file first.");
       if (
-        (content.projects.some((p) => p.image === url) ||
+        (projectImages.includes(url) ||
           content.leadership.some((p) => p.image === url)) &&
         asset.content_type === "application/pdf"
       )
@@ -273,7 +288,13 @@ export async function contentRoute(
     // Publish only files referenced by currently published content; draft uploads stay private.
     const publicIds = [
       content.birUrl,
-      ...content.projects.filter((p) => p.published).map((p) => p.image),
+      ...content.projects
+        .filter((p) => p.published)
+        .flatMap((p) => [
+          p.image,
+          p.caseStudy?.beforeImage ?? "",
+          p.caseStudy?.afterImage ?? "",
+        ]),
       ...content.leadership.map((p) => p.image),
     ]
       .filter((url) => url.startsWith("/api/portal/assets/"))

@@ -57,6 +57,13 @@ export function Services() {
                       ))}
                     </ul>
                     <Link
+                      to={`/services/${service.id}`}
+                      className="site-link"
+                      aria-label={`Learn about ${service.title}`}
+                    >
+                      Service details <ArrowRight size={16} aria-hidden="true" />
+                    </Link>
+                    <Link
                       to={inquiryUrl(service.title)}
                       className="site-link"
                       aria-label={`Discuss ${service.title}`}
