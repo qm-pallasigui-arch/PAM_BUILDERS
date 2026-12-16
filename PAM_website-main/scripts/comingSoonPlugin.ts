@@ -34,6 +34,11 @@ export function comingSoonPlugin(): Plugin {
         response.headers.forEach((value, name) => {
           if (!name.startsWith("x-middleware-")) res.setHeader(name, value);
         });
+        if (response.headers.get("x-middleware-rewrite")) {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(req.method === "HEAD" ? undefined : await readFile(pageFile));
+          return;
+        }
         if (response.headers.get("x-middleware-next") !== "1") {
           res.statusCode = response.status;
           res.end(Buffer.from(await response.arrayBuffer()));

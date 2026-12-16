@@ -4,7 +4,7 @@ import {
   randomBytes,
   timingSafeEqual,
 } from "node:crypto";
-import { next } from "@vercel/functions";
+import { next, rewrite } from "@vercel/functions";
 
 const PREVIEW_SECONDS = 8 * 60 * 60;
 const PUBLIC_FILES = new Set([
@@ -12,6 +12,7 @@ const PUBLIC_FILES = new Set([
   "/coming-soon.html",
   "/coming-soon.css",
   "/pam-builders-logo-v2.png",
+  "/favicon.png",
 ]);
 const PRIVATE_HEADERS = {
   "Cache-Control": "private, no-store, max-age=0",
@@ -68,6 +69,7 @@ function validCookie(
 export interface ComingSoonSettings {
   enabled: boolean;
   secret?: string;
+  indexPublicLanding?: boolean;
 }
 
 export function comingSoonGate(
@@ -80,6 +82,21 @@ export function comingSoonGate(
   const secure = url.protocol === "https:";
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   const secret = settings.secret ?? "";
+  const indexable =
+    settings.indexPublicLanding === true &&
+    secure &&
+    ["www.pambuilderscorp.com", "pambuilderscorp.com"].includes(url.hostname);
+  const publicHeaders = {
+    ...PRIVATE_HEADERS,
+    "X-Robots-Tag": indexable
+      ? "index, follow"
+      : PRIVATE_HEADERS["X-Robots-Tag"],
+  };
+  const pageHeaders = {
+    ...publicHeaders,
+    "Content-Security-Policy":
+      "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  };
   const configured =
     secret.length >= 32 && secret.length <= 256 && secret.trim() === secret;
   const redirect = (destination: URL, setCookie?: string) =>
@@ -127,11 +144,27 @@ export function comingSoonGate(
   if (!settings.enabled) return next();
   if (url.pathname === "/robots.txt" && read)
     return new Response(
-      request.method === "HEAD" ? null : "User-agent: *\nDisallow: /\n",
+      request.method === "HEAD"
+        ? null
+        : indexable
+          ? "User-agent: *\nDisallow: /\nAllow: /$\nAllow: /coming-soon$\nAllow: /coming-soon.html$\nAllow: /coming-soon.css$\nAllow: /pam-builders-logo-v2.png$\nAllow: /favicon.png$\nAllow: /sitemap.xml$\nSitemap: https://www.pambuilderscorp.com/sitemap.xml\n"
+          : "User-agent: *\nDisallow: /\n",
       {
         headers: {
           ...PRIVATE_HEADERS,
           "Content-Type": "text/plain; charset=utf-8",
+        },
+      },
+    );
+  if (url.pathname === "/sitemap.xml" && read)
+    return new Response(
+      request.method === "HEAD"
+        ? null
+        : '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.pambuilderscorp.com/</loc></url></urlset>',
+      {
+        headers: {
+          ...publicHeaders,
+          "Content-Type": "application/xml; charset=utf-8",
         },
       },
     );
@@ -141,13 +174,7 @@ export function comingSoonGate(
       url.pathname === "/coming-soon" || url.pathname === "/coming-soon.html";
     return next({
       headers: {
-        ...PRIVATE_HEADERS,
-        ...(page
-          ? {
-              "Content-Security-Policy":
-                "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-            }
-          : {}),
+        ...(page ? pageHeaders : publicHeaders),
       },
     });
   }
@@ -157,6 +184,11 @@ export function comingSoonGate(
     validCookie(request, url.origin, secret, now, secure)
   )
     return next({ headers: PRIVATE_HEADERS });
+  // Serve the public landing at the canonical home URL. Signed previews still load the app.
+  if (url.pathname === "/" && read)
+    return rewrite(new URL("/coming-soon.html", url.origin), {
+      headers: pageHeaders,
+    });
   // Do not redirect API calls or write requests into HTML responses. Preview never replaces API authentication.
   if (url.pathname === "/api" || url.pathname.startsWith("/api/") || !read)
     return new Response(

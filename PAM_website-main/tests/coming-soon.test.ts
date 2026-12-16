@@ -17,9 +17,105 @@ const previewCookie = () =>
     .headers.get("set-cookie")!
     .split(";")[0];
 
+test("only the production company landing and its assets are indexable", async () => {
+  const production = { ...settings, indexPublicLanding: true };
+  const home = comingSoonGate(request("/"), production, now);
+  assert.equal(
+    home.headers.get("x-middleware-rewrite"),
+    origin + "/coming-soon.html",
+  );
+  assert.equal(home.headers.get("x-middleware-next"), null);
+  assert.equal(home.headers.get("x-robots-tag"), "index, follow");
+  assert.match(home.headers.get("cache-control")!, /no-store/);
+  for (const path of [
+    "/coming-soon",
+    "/coming-soon.html",
+    "/coming-soon.css",
+    "/pam-builders-logo-v2.png",
+    "/favicon.png",
+  ])
+    assert.equal(
+      comingSoonGate(request(path), production, now).headers.get(
+        "x-robots-tag",
+      ),
+      "index, follow",
+    );
+  const privateHome = comingSoonGate(
+    request("/", { cookie: previewCookie() }),
+    production,
+    now,
+  );
+  assert.equal(privateHome.headers.get("x-middleware-next"), "1");
+  assert.match(privateHome.headers.get("x-robots-tag")!, /noindex/);
+  assert.match(
+    comingSoonGate(request("/?preview=" + secret), production, now).headers.get(
+      "x-robots-tag",
+    )!,
+    /noindex/,
+  );
+  const robots = await comingSoonGate(
+    request("/robots.txt"),
+    production,
+    now,
+  ).text();
+  assert.match(robots, /Disallow: \/\nAllow: \/\$/);
+  assert.match(robots, /Allow: \/favicon\.png\$/);
+  assert.doesNotMatch(
+    robots,
+    /Allow: \/(?:services|contact|portal|assets|api)/,
+  );
+  const sitemap = await comingSoonGate(
+    request("/sitemap.xml"),
+    production,
+    now,
+  ).text();
+  assert.equal((sitemap.match(/<loc>/g) ?? []).length, 1);
+  assert.ok(sitemap.includes(`<loc>${origin}/</loc>`));
+  for (const host of ["preview.vercel.app", "localhost:5174"]) {
+    const preview = comingSoonGate(
+      new Request(`https://${host}/`),
+      production,
+      now,
+    );
+    assert.match(preview.headers.get("x-robots-tag")!, /noindex/);
+    assert.equal(
+      await comingSoonGate(
+        new Request(`https://${host}/robots.txt`),
+        production,
+        now,
+      ).text(),
+      "User-agent: *\nDisallow: /\n",
+    );
+  }
+  assert.match(
+    comingSoonGate(request("/"), settings, now).headers.get("x-robots-tag")!,
+    /noindex/,
+  );
+});
+
+test("landing metadata describes the approved company and canonical home URL", async () => {
+  const html = await readFile(
+    new URL("../public/coming-soon.html", import.meta.url),
+    "utf8",
+  );
+  assert.ok(html.includes(`<link rel="canonical" href="${origin}/"`));
+  const data = JSON.parse(
+    html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1],
+  );
+  const website = data["@graph"].find(
+    (entry: any) => entry["@type"] === "WebSite",
+  );
+  assert.equal(website.url, origin + "/");
+  assert.equal(website.name, "PAM Builders");
+  assert.doesNotMatch(html, /name="robots" content="noindex/);
+  assert.match(html, /sizes="192x192" href="\/favicon\.png"/);
+  const icon = await readFile(new URL("../public/favicon.png", import.meta.url));
+  assert.equal(icon.readUInt32BE(16), 192);
+  assert.equal(icon.readUInt32BE(20), 192);
+});
+
 test("public pages, portal, SPA shell and app assets are gated without a cookie", () => {
   for (const path of [
-    "/",
     "/services",
     "/projects",
     "/contact?service=Renovation",
@@ -30,7 +126,6 @@ test("public pages, portal, SPA shell and app assets are gated without a cookie"
     "/private.pdf",
     "/coming-soon/unrelated",
     "/%63ontact",
-    "/sitemap.xml",
   ]) {
     const result = run(path);
     assert.equal(result.status, 303, path);
@@ -59,7 +154,10 @@ test("only landing-page files remain public and the page does not load the app",
     new URL("../public/coming-soon.html", import.meta.url),
     "utf8",
   );
-  assert.doesNotMatch(html, /<script|iframe|src\/main|portal\/login/);
+  assert.doesNotMatch(
+    html,
+    /<script(?! type="application\/ld\+json")|iframe|src\/main|portal\/login/,
+  );
   assert.match(html, /admin@pambuilderscorp\.com/);
 });
 test("secret exchange cleans the URL and issues a signed, host-only HttpOnly cookie", () => {
@@ -115,8 +213,11 @@ test("wrong, empty, duplicate, absent and short secrets never grant access", () 
     assert.match(run(path).headers.get("set-cookie")!, /Max-Age=0/);
   for (const missing of [undefined, "", "short"]) {
     assert.equal(
-      comingSoonGate(request("/"), { enabled: true, secret: missing }, now)
-        .status,
+      comingSoonGate(
+        request("/services"),
+        { enabled: true, secret: missing },
+        now,
+      ).status,
       303,
     );
     assert.doesNotMatch(
@@ -142,15 +243,18 @@ test("tampered, forged, expired, duplicate and cross-host cookies fail; rotation
     good + "; " + good,
     "__Host-pam-preview=%xx",
   ])
-    assert.equal(run("/", { cookie: value }).status, 303);
+    assert.equal(run("/services", { cookie: value }).status, 303);
   assert.equal(
-    comingSoonGate(request("/", { cookie: good }), settings, now + 28800)
-      .status,
+    comingSoonGate(
+      request("/services", { cookie: good }),
+      settings,
+      now + 28800,
+    ).status,
     303,
   );
   assert.equal(
     comingSoonGate(
-      request("/", { cookie: good }),
+      request("/services", { cookie: good }),
       { enabled: true, secret: "new-secret".repeat(5) },
       now,
     ).status,
@@ -158,7 +262,7 @@ test("tampered, forged, expired, duplicate and cross-host cookies fail; rotation
   );
   assert.equal(
     comingSoonGate(
-      new Request("https://pambuilderscorp.com/", {
+      new Request("https://pambuilderscorp.com/services", {
         headers: { cookie: good },
       }),
       settings,
@@ -224,7 +328,7 @@ test("deployed middleware defaults to closed without environment variables", () 
   const previous = process.env.COMING_SOON_ENABLED;
   try {
     delete process.env.COMING_SOON_ENABLED;
-    assert.equal(middleware(request("/")).status, 303);
+    assert.equal(middleware(request("/services")).status, 303);
     process.env.COMING_SOON_ENABLED = "false";
     assert.equal(
       middleware(request("/")).headers.get("x-middleware-next"),

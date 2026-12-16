@@ -7,5 +7,6 @@ export default function middleware(request: Request) {
   return comingSoonGate(request, {
     enabled: process.env.COMING_SOON_ENABLED !== "false",
     secret: process.env.PREVIEW_ACCESS_SECRET,
+    indexPublicLanding: process.env.VERCEL_ENV === "production",
   });
 }
