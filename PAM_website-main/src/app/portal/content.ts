@@ -35,6 +35,14 @@ export const defaultPages = pageDefaults as {
 };
 export interface WebsiteProject {
   details?: { year: string; duration: string; size: string };
+  serviceIds?: string[];
+  caseStudy?: {
+    scope?: string;
+    challenges?: string;
+    outcome?: string;
+    beforeImage?: string;
+    afterImage?: string;
+  };
   id: string;
   title: string;
   description: string;

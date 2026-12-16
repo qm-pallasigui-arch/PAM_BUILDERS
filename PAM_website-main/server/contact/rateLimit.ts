@@ -6,8 +6,12 @@ export async function consumeContactLimit(
   db: Queryable,
   ip: string,
   secret: string,
+  scope = "inquiry",
+  maxAttempts = 5,
 ) {
-  const key = createHmac("sha256", secret).update(ip).digest("hex");
+  const key = createHmac("sha256", secret)
+    .update(`${scope}:${ip}`)
+    .digest("hex");
   await db.query("DELETE FROM contact_rate_limits WHERE resets_at <= now()");
   const { rows } = await db.query(
     `
@@ -21,7 +25,7 @@ export async function consumeContactLimit(
     [key],
   );
   return {
-    allowed: rows[0].attempts <= 5,
+    allowed: rows[0].attempts <= maxAttempts,
     retryAfter: Number(rows[0].retry_after),
   };
 }

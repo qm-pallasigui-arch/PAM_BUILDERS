@@ -30,6 +30,11 @@ try {
     await client.query(await readFile(new URL('../db/migrations/005_contact_rate_limits.sql',import.meta.url),'utf8'));
     await client.query("INSERT INTO portal_migrations(name) VALUES('005_contact_rate_limits')");
   }
+  const attachments = await client.query("SELECT name FROM portal_migrations WHERE name='006_contact_attachment_uploads'");
+  if (!attachments.rows.length) {
+    await client.query(await readFile(new URL('../db/migrations/006_contact_attachment_uploads.sql',import.meta.url),'utf8'));
+    await client.query("INSERT INTO portal_migrations(name) VALUES('006_contact_attachment_uploads')");
+  }
   await client.query('COMMIT');
   console.log('Portal schema is up to date.');
 } catch (error) { await client.query('ROLLBACK'); throw error; }

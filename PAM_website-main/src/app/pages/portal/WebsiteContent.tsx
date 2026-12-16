@@ -13,6 +13,7 @@ import { Button } from "../../portal/Button";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
 import { WebsiteProjectCard } from "../../components/WebsiteProjectCard";
+import { services } from "../../website/services";
 import {
   Dialog,
   DialogContent,
@@ -63,12 +64,27 @@ export function WebsiteContent({ about = false }: { about?: boolean }) {
       setBusy(false);
     }
   };
-  const upload = async (file: File | undefined, bir = false) => {
+  const upload = async (
+    file: File | undefined,
+    bir = false,
+    caseStudyImage?: "beforeImage" | "afterImage",
+  ) => {
     if (!file) return;
     setBusy(true);
     try {
+      if (caseStudyImage && !file.type.startsWith("image/")) {
+        toast.error("Choose an image for the before/after photo.");
+        return;
+      }
       const url = await uploadContentAsset(file);
       if (bir) setContent((c) => ({ ...c, birUrl: url }));
+      else if (caseStudyImage)
+        patch({
+          caseStudy: {
+            ...current?.caseStudy,
+            [caseStudyImage]: url,
+          },
+        });
       else patch({ image: url });
     } catch (e) {
       toast.error((e as Error).message);
@@ -143,6 +159,7 @@ export function WebsiteContent({ about = false }: { about?: boolean }) {
                         showClient: false,
                         showBudget: false,
                         showLocation: false,
+                        serviceIds: [],
                       },
                     ],
                   }));
@@ -291,6 +308,75 @@ export function WebsiteContent({ about = false }: { about?: boolean }) {
                         </label>
                       ))}
                     </div>
+                    <fieldset className="space-y-3 rounded border p-3">
+                      <legend>Case study</legend>
+                      {(
+                        [
+                          ["scope", "Scope of work"],
+                          ["challenges", "Challenges"],
+                          ["outcome", "Outcome"],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <label className="block" key={key}>
+                          {label}
+                          <Textarea
+                            value={current.caseStudy?.[key] ?? ""}
+                            maxLength={5000}
+                            onChange={(e) =>
+                              patch({
+                                caseStudy: {
+                                  ...current.caseStudy,
+                                  [key]: e.target.value,
+                                },
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                      {(
+                        [
+                          ["beforeImage", "Before photo"],
+                          ["afterImage", "After photo"],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <div className="space-y-2" key={key}>
+                          <label className="block">
+                            {label} (JPEG, PNG or WebP, up to 2 MB)
+                            <Input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              disabled={busy}
+                              onChange={(e) =>
+                                void upload(e.target.files?.[0], false, key)
+                              }
+                            />
+                          </label>
+                          {current.caseStudy?.[key] && (
+                            <>
+                              <img
+                                src={current.caseStudy[key]}
+                                alt={`${label} preview`}
+                                className="h-40 rounded object-cover"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() =>
+                                  patch({
+                                    caseStudy: {
+                                      ...current.caseStudy,
+                                      [key]: "",
+                                    },
+                                  })
+                                }
+                              >
+                                Remove {label.toLowerCase()}
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      ))}
+                    </fieldset>
                     <label className="block">
                       Cover image (up to 2 MB)
                       <Input
@@ -327,6 +413,28 @@ export function WebsiteContent({ about = false }: { about?: boolean }) {
                         ))}
                       </select>
                     </label>
+                    <fieldset className="space-y-2 rounded border p-3">
+                      <legend>Services for project filtering</legend>
+                      {services.map((service) => (
+                        <label className="flex items-center gap-2" key={service.id}>
+                          <input
+                            type="checkbox"
+                            checked={
+                              current.serviceIds?.includes(service.id) ?? false
+                            }
+                            onChange={(e) => {
+                              const selected = current.serviceIds ?? [];
+                              patch({
+                                serviceIds: e.target.checked
+                                  ? [...selected, service.id]
+                                  : selected.filter((id) => id !== service.id),
+                              });
+                            }}
+                          />
+                          {service.title}
+                        </label>
+                      ))}
+                    </fieldset>
                     <label className="flex gap-2">
                       <input
                         type="checkbox"

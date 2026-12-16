@@ -12,17 +12,25 @@ Hosted resources have not been created or deployed by this change. Complete the 
 ### 1. Create the database and private photo store
 
 1. Create a Neon Postgres database, either directly in Neon or through the Vercel project's Storage integrations. Use separate databases/branches for development, preview, and production. Copy its pooled Postgres connection string with TLS enabled into `DATABASE_URL`.
-2. In the Vercel project's Storage tab, create a **private** Blob store and connect it to the appropriate environment. Its token is `BLOB_READ_WRITE_TOKEN`. The implementation uses private uploads and an authenticated photo read endpoint; a public Blob store is incompatible with this configuration. See [Vercel private storage](https://vercel.com/docs/vercel-blob/private-storage).
+2. In the Vercel project's Storage tab, create a **private** Blob store and connect it to the appropriate environment. Set `BLOB_READ_WRITE_TOKEN` and `BLOB_STORE_ID` for each environment. The implementation uses private uploads and authenticated reads; a public Blob store is incompatible with this configuration. See [Vercel private storage](https://vercel.com/docs/vercel-blob/private-storage).
 3. Use Node.js 22 or later. Copy `.env.example` to `.env` for local commands, then fill in the real values. Never prefix these secrets with `VITE_` or commit them.
 4. Generate a session secret using `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. Store the output as `SESSION_SECRET` locally and in Vercel. Use the same secret on instances of one environment; use a different secret in each environment.
+5. Generate a separate random value for `CRON_SECRET` and configure it in the Vercel environment. Vercel uses it to authorize the scheduled private-attachment cleanup endpoint. Cleanup runs daily and removes unsubmitted contact uploads after 24 hours.
+6. In Resend, verify the `pambuilderscorp.com` sending domain, create an API key, and set `FROM_EMAIL` to an address on that verified domain. Set `RECEIVING_EMAIL` to the inbox that should receive website inquiries.
 
 | Variable | Used for |
 | --- | --- |
 | `DATABASE_URL` | TLS Postgres connection string, including database name and credentials |
 | `SESSION_SECRET` | Random signing secret, at least 32 characters |
 | `BLOB_READ_WRITE_TOKEN` | Server-only token for a private Vercel Blob store |
+| `BLOB_STORE_ID` | ID of the private Blob store used for contact attachments |
+| `CRON_SECRET` | Bearer secret used to authorize scheduled cleanup requests |
+| `CONTACT_SITE_ORIGIN` | Exact public site origin; use HTTPS in Vercel |
+| `CONTACT_RATE_LIMIT_SECRET` | Random server-only secret, at least 32 characters |
 | `SEED_ADMIN_PASSWORD`, `SEED_PM_PASSWORD`, `SEED_STAFF_PASSWORD` | Initial seed passwords, at least 12 characters and at most 72 UTF-8 bytes; only needed when running the seed |
-| `RESEND_API_KEY`, `RECEIVING_EMAIL`, `FROM_EMAIL`, `FROM_NAME` | Existing contact form configuration, separate from portal authentication |
+| `RESEND_API_KEY` | Server-only Resend API key |
+| `FROM_EMAIL` | Verified outbound address on `pambuilderscorp.com` |
+| `RECEIVING_EMAIL` | Inquiry inbox; defaults to `admin@pambuilderscorp.com` |
 
 ### 2. Apply the schema and seed
 

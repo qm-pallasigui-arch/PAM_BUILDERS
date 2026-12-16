@@ -2,6 +2,7 @@
 import { Outlet, useLocation, useNavigationType } from "react-router";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
+import { services } from "../website/services";
 export function Layout() {
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -19,10 +20,14 @@ export function Layout() {
       window.scrollTo({ top: 0, behavior: "instant" });
       document.getElementById("main-content")?.focus({ preventScroll: true });
     }
+    const service = services.find(
+      (item) => location.pathname === `/services/${item.id}`,
+    );
     const title =
-      location.pathname === "/"
+      service?.title ??
+      (location.pathname === "/"
         ? "Design & Construction"
-        : location.pathname.split("/")[1];
+        : location.pathname.split("/")[1]);
     document.title = `${title.charAt(0).toUpperCase() + title.slice(1)} | PAM Builders`;
   }, [location.pathname, location.hash, navigationType]);
   return (

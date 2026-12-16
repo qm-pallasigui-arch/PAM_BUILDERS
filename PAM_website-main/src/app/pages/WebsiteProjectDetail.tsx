@@ -46,6 +46,7 @@ export function WebsiteProjectDetail() {
               <img
                 src={project.image}
                 alt={project.title}
+                loading="lazy"
                 className="w-full max-h-[520px] object-cover mb-8"
               />
             )}
@@ -54,6 +55,64 @@ export function WebsiteProjectDetail() {
               <p className="site-prose mt-6 whitespace-pre-line">
                 {project.description}
               </p>
+            )}
+            {project.caseStudy?.scope && (
+              <section className="site-prose mt-8">
+                <h2>Scope of work</h2>
+                <p className="mt-4 whitespace-pre-line">
+                  {project.caseStudy.scope}
+                </p>
+              </section>
+            )}
+            {project.caseStudy?.challenges && (
+              <section className="site-prose mt-8">
+                <h2>Challenges</h2>
+                <p className="mt-4 whitespace-pre-line">
+                  {project.caseStudy.challenges}
+                </p>
+              </section>
+            )}
+            {project.caseStudy?.outcome && (
+              <section className="site-prose mt-8">
+                <h2>Outcome</h2>
+                <p className="mt-4 whitespace-pre-line">
+                  {project.caseStudy.outcome}
+                </p>
+              </section>
+            )}
+            {(project.caseStudy?.beforeImage ||
+              project.caseStudy?.afterImage) && (
+              <section className="mt-10">
+                <h2>Before and after</h2>
+                <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                  {project.caseStudy.beforeImage && (
+                    <figure>
+                      <img
+                        src={project.caseStudy.beforeImage}
+                        alt={`${project.title}, before work`}
+                        loading="lazy"
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                      <figcaption className="mt-2 text-sm text-stone-600">
+                        Before
+                      </figcaption>
+                    </figure>
+                  )}
+                  {project.caseStudy.afterImage && (
+                    <figure>
+                      <img
+                        src={project.caseStudy.afterImage}
+                        alt={`${project.title}, after work`}
+                        loading="lazy"
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                      <figcaption className="mt-2 text-sm text-stone-600">
+                        After
+                      </figcaption>
+                    </figure>
+                  )}
+                </div>
+              </section>
             )}
           </div>
           <aside className="border-t-2 border-[#b48b20] pt-6">

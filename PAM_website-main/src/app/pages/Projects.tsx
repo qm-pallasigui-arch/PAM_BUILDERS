@@ -3,11 +3,17 @@ import { useWebsiteContent } from "../portal/content";
 import { Link } from "react-router";
 import { WebsiteProjectCard } from "../components/WebsiteProjectCard";
 import { InquiryCTA, WebsiteIntro } from "../components/WebsiteSections";
+import { services } from "../website/services";
 export function Projects() {
   const { content, loading, error } = useWebsiteContent();
   const [category, setCategory] = useState("");
+  const [serviceId, setServiceId] = useState("");
   const projects = [...content.projects]
-    .filter((project) => !category || project.category === category)
+    .filter(
+      (project) =>
+        (!category || project.category === category) &&
+        (!serviceId || project.serviceIds?.includes(serviceId)),
+    )
     .sort((a, b) => a.order - b.order);
   const categories = [
     ...new Set(content.projects.map((project) => project.category)),
@@ -55,11 +61,14 @@ export function Projects() {
               <div
                 className="site-filter mb-8"
                 role="group"
-                aria-label="Filter projects by category"
+                aria-label="Filter projects"
               >
                 <button
-                  aria-pressed={!category}
-                  onClick={() => setCategory("")}
+                  aria-pressed={!category && !serviceId}
+                  onClick={() => {
+                    setCategory("");
+                    setServiceId("");
+                  }}
                 >
                   All projects
                 </button>
@@ -67,11 +76,32 @@ export function Projects() {
                   <button
                     key={item}
                     aria-pressed={category === item}
-                    onClick={() => setCategory(item)}
+                    onClick={() => {
+                      setCategory(item);
+                      setServiceId("");
+                    }}
                   >
                     {item}
                   </button>
                 ))}
+                {services
+                  .filter((service) =>
+                    content.projects.some((project) =>
+                      project.serviceIds?.includes(service.id),
+                    ),
+                  )
+                  .map((service) => (
+                    <button
+                      key={service.id}
+                      aria-pressed={serviceId === service.id}
+                      onClick={() => {
+                        setCategory("");
+                        setServiceId(service.id);
+                      }}
+                    >
+                      {service.title}
+                    </button>
+                  ))}
               </div>
               <p role="status" className="text-sm text-stone-600 mb-6">
                 {projects.length}{" "}
