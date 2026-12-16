@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/coming-soon",
+      "destination": "/coming-soon.html"
+    },
+    {
       "source": "/api/portal/:path*",
       "destination": "/api/portal?path=:path*"
     },
