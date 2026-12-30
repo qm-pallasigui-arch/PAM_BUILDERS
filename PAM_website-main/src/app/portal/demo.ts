@@ -3,6 +3,7 @@ import type { PortalUser, Project, Site, Milestone, ProgressReport } from './typ
 import { isMilestoneDelayed,latestProgress } from './utils';
 import type { WebsiteContent } from './content';
 import initialContent from './initialContent.json';
+import { approvedProjects } from '../website/approvedProjects';
 
 // An isolated, in-memory demo. Reloading resets all data and the current login.
 export function createDemoApi() {
@@ -14,7 +15,7 @@ export function createDemoApi() {
   const notifications = structuredClone(DEMO_NOTIFICATIONS);
   const reads = new Set<string>();
   let userId: number | null = null;
-  let content:WebsiteContent=structuredClone(initialContent) as WebsiteContent;
+  let content:WebsiteContent=structuredClone({...initialContent, projects: approvedProjects}) as WebsiteContent;
   const assets:{id:number;url:string;projectId?:number}[]=[];
   const profile = ({password: _, ...user}: typeof users[number]): PortalUser => user;
   const nextId = (rows: {id:number}[]) => Math.max(0,...rows.map(row => row.id)) + 1;

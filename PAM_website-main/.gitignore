@@ -23,3 +23,6 @@ Thumbs.db
 .npm-cache/
 .env.*
 !.env.example
+
+# Owner-supplied photos excluded from the approved public portfolio
+local-project-archive/

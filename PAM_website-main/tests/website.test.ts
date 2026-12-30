@@ -8,6 +8,71 @@ import {
 import type { WebsiteContent } from "../src/app/portal/content";
 import { projectProgressSummary } from "../src/app/portal/utils";
 import type { ProgressReport } from "../src/app/portal/types";
+import { approvedProjects } from "../src/app/website/approvedProjects";
+import {
+  featuredProjects,
+  projectPhotos,
+} from "../src/app/website/projectPresentation";
+
+test("gallery starts with the selected cover, deduplicates photos and rejects unsafe URLs", () => {
+  const project = structuredClone(approvedProjects[0]);
+  project.image = project.gallery![1].src;
+  project.gallery!.push(project.gallery![0], {
+    ...project.gallery![0],
+    src: "https://example.com/private.jpg",
+  });
+  assert.deepEqual(
+    projectPhotos(project).map((photo) => photo.src),
+    [project.image, project.gallery![0].src],
+  );
+  project.image = "/api/portal/assets/21";
+  assert.equal(projectPhotos(project)[0].src, project.image);
+  assert.equal(projectPhotos(project).length, 3);
+});
+
+test("homepage selection remains unique and fills missing or unpublished features from published projects", () => {
+  const projects = structuredClone(approvedProjects);
+  assert.deepEqual(
+    featuredProjects(projects).map((project) => project.id),
+    [
+      "barlington-place",
+      "limcoa-food-processing-plant",
+      "pool-repair-waterproofing",
+    ],
+  );
+  projects.find((project) => project.id === "barlington-place")!.published =
+    false;
+  const result = featuredProjects(
+    projects.filter((project) => project.id !== "limcoa-food-processing-plant"),
+  );
+  assert.equal(result.length, 3);
+  assert.equal(new Set(result.map((project) => project.id)).size, 3);
+  assert.ok(result.every((project) => project.published !== false));
+  assert.equal(result[0].id, "pool-repair-waterproofing");
+  assert.deepEqual(featuredProjects([]), []);
+});
+
+test("approved galleries survive public filtering while unapproved photo URLs are removed", () => {
+  const input = structuredClone(seed) as WebsiteContent;
+  const project = structuredClone(approvedProjects[0]);
+  const photo = project.gallery![0];
+  project.gallery!.push(
+    ...[
+      "/projects/sir-george-salon/01.jpg",
+      "/projects/antipolo-rest-house/../../../private.jpg",
+      "https://example.com/unapproved.jpg",
+      "javascript:alert(1)",
+    ].map((src) => ({ ...photo, src })),
+  );
+  input.projects = [
+    project,
+    { ...project, id: "unpublished", published: false },
+  ];
+  const result = preparePublicContent(input);
+  assert.equal(result.projects.length, 1);
+  assert.equal(result.projects[0].image, approvedProjects[0].image);
+  assert.deepEqual(result.projects[0].gallery, approvedProjects[0].gallery);
+});
 
 test("public portfolio hides untouched samples and drafts while retaining real published entries", () => {
   const input = structuredClone(seed) as WebsiteContent;
@@ -33,8 +98,14 @@ test("public portfolio hides untouched samples and drafts while retaining real p
   assert.equal(result.projects[0].image, "/api/portal/assets/21");
   assert.deepEqual(result.projects[0].serviceIds, ["renovation"]);
   assert.equal(result.projects[0].caseStudy?.scope, "Verified scope");
-  assert.equal(result.projects[0].caseStudy?.beforeImage, "/api/portal/assets/22");
-  assert.equal(result.projects[0].caseStudy?.afterImage, "/api/portal/assets/23");
+  assert.equal(
+    result.projects[0].caseStudy?.beforeImage,
+    "/api/portal/assets/22",
+  );
+  assert.equal(
+    result.projects[0].caseStudy?.afterImage,
+    "/api/portal/assets/23",
+  );
   assert.equal(input.projects.length, seed.projects.length + 2);
 });
 

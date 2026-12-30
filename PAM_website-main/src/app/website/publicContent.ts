@@ -1,5 +1,6 @@
 import seed from "../portal/initialContent.json";
 import type { WebsiteContent, WebsiteProject } from "../portal/content";
+import { approvedProjectAssetUrls } from "./approvedProjects";
 
 // Legacy sample entries may still exist in an already seeded database.
 export function isSampleProject(
@@ -14,7 +15,8 @@ export function isSampleProject(
 }
 
 export function publicAsset(url: string) {
-  return /^\/api\/portal\/assets\/\d+$/.test(url) ||
+  return approvedProjectAssetUrls.has(url) ||
+    /^\/api\/portal\/assets\/\d+$/.test(url) ||
     (url.length <= 2_800_000 &&
       /^data:image\/(?:jpeg|png|webp);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
         url,
@@ -33,6 +35,9 @@ export function preparePublicContent(content: WebsiteContent): WebsiteContent {
       .map((project) => ({
         ...project,
         image: publicAsset(project.image),
+        gallery: project.gallery
+          ?.map((photo) => ({ ...photo, src: publicAsset(photo.src) }))
+          .filter((photo) => photo.src),
         caseStudy: project.caseStudy
           ? {
               ...project.caseStudy,

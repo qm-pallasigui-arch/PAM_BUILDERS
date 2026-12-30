@@ -1,5 +1,5 @@
 ﻿import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { WebsiteArrow } from "../components/WebsiteArrow";
 import {
   InquiryCTA,
   ProcessSteps,
@@ -31,46 +31,47 @@ export function Services() {
         <section
           key={choice.id}
           id={choice.id}
-          className="site-section border-b border-stone-200"
+          className="service-cards border-b border-stone-200"
         >
-          <div className="site-container">
-            <div className="site-section-heading">
+          <div>
+            <div className="site-section-heading service-cards-heading">
               <div>
                 <h2>{choice.title}</h2>
                 <p className="site-service-category">{choice.group}</p>
               </div>
             </div>
-            <div className="site-service-grid">
+            <div className="service-cards-grid">
               {services
                 .filter((service) => service.group === choice.group)
                 .map((service) => (
                   <article
                     key={service.id}
                     id={service.id}
-                    className="site-service-card"
+                    className="service-card"
                   >
                     <h3>{service.title}</h3>
                     <p>{service.description}</p>
-                    <ul className="list-disc pl-5 space-y-1 text-sm text-stone-600 mb-4">
+                    <ul>
                       {service.features.map((feature) => (
                         <li key={feature}>{feature}</li>
                       ))}
                     </ul>
-                    <Link
-                      to={`/services/${service.id}`}
-                      className="site-link"
-                      aria-label={`Learn about ${service.title}`}
-                    >
-                      Service details <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
-                    <Link
-                      to={inquiryUrl(service.title)}
-                      className="site-link"
-                      aria-label={`Discuss ${service.title}`}
-                    >
-                      Discuss this service{" "}
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
+                    <div className="service-card-actions">
+                      <Link
+                        to={inquiryUrl(service.title)}
+                        className="service-card-button"
+                        aria-label={`Discuss ${service.title}`}
+                      >
+                        Discuss this service <WebsiteArrow />
+                      </Link>
+                      <Link
+                        to={`/services/${service.id}`}
+                        className="service-card-more"
+                        aria-label={`Learn about ${service.title}`}
+                      >
+                        Service details <WebsiteArrow />
+                      </Link>
+                    </div>
                   </article>
                 ))}
             </div>

@@ -16,8 +16,15 @@ export function Projects() {
     )
     .sort((a, b) => a.order - b.order);
   const categories = [
-    ...new Set(content.projects.map((project) => project.category)),
+    ...new Set(
+      content.projects.map((project) => project.category).filter(Boolean),
+    ),
   ];
+  const availableServices = services.filter((service) =>
+    content.projects.some((project) =>
+      project.serviceIds?.includes(service.id),
+    ),
+  );
   if (!loading && !error && !content.projects.length)
     return (
       <div>
@@ -36,13 +43,10 @@ export function Projects() {
   return (
     <div>
       <WebsiteIntro eyebrow="Our work" title="A closer look at each project.">
-        <p>
-          Explore the scope, details, and approach behind our published
-          projects.
-        </p>
+        <p>Explore selected PAM Builders projects.</p>
       </WebsiteIntro>
-      <section className="site-section">
-        <div className="site-container">
+      <section className="project-cards">
+        <div className="project-cards-wrap">
           {loading ? (
             <p role="status">Loading projects…</p>
           ) : error ? (
@@ -58,39 +62,34 @@ export function Projects() {
             </div>
           ) : (
             <>
-              <div
-                className="site-filter mb-8"
-                role="group"
-                aria-label="Filter projects"
-              >
-                <button
-                  aria-pressed={!category && !serviceId}
-                  onClick={() => {
-                    setCategory("");
-                    setServiceId("");
-                  }}
+              {(categories.length > 0 || availableServices.length > 0) && (
+                <div
+                  className="site-filter mb-8"
+                  role="group"
+                  aria-label="Filter projects"
                 >
-                  All projects
-                </button>
-                {categories.map((item) => (
                   <button
-                    key={item}
-                    aria-pressed={category === item}
+                    aria-pressed={!category && !serviceId}
                     onClick={() => {
-                      setCategory(item);
+                      setCategory("");
                       setServiceId("");
                     }}
                   >
-                    {item}
+                    All projects
                   </button>
-                ))}
-                {services
-                  .filter((service) =>
-                    content.projects.some((project) =>
-                      project.serviceIds?.includes(service.id),
-                    ),
-                  )
-                  .map((service) => (
+                  {categories.map((item) => (
+                    <button
+                      key={item}
+                      aria-pressed={category === item}
+                      onClick={() => {
+                        setCategory(item);
+                        setServiceId("");
+                      }}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                  {availableServices.map((service) => (
                     <button
                       key={service.id}
                       aria-pressed={serviceId === service.id}
@@ -102,12 +101,27 @@ export function Projects() {
                       {service.title}
                     </button>
                   ))}
-              </div>
+                </div>
+              )}
               <p role="status" className="text-sm text-stone-600 mb-6">
                 {projects.length}{" "}
                 {projects.length === 1 ? "project" : "projects"}
               </p>
-              <div className="site-service-grid">
+              {projects.length === 0 && (
+                <div className="site-empty">
+                  <h2>No projects match this filter.</h2>
+                  <button
+                    className="site-button site-button-secondary"
+                    onClick={() => {
+                      setCategory("");
+                      setServiceId("");
+                    }}
+                  >
+                    Show all projects
+                  </button>
+                </div>
+              )}
+              <div className="project-cards-grid">
                 {projects.map((project) => (
                   <WebsiteProjectCard
                     key={project.id}

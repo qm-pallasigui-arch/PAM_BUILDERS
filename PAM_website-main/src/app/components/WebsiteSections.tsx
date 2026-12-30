@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { WebsiteArrow } from "./WebsiteArrow";
 import { BookingButton } from "./BookingButton";
 import { inquiryUrl, processSteps } from "../website/services";
 
@@ -47,7 +47,7 @@ export function InquiryCTA({ serviceName }: { serviceName?: string } = {}) {
             to={serviceName ? inquiryUrl(serviceName) : "/contact"}
           >
             {serviceName ? "Discuss this service" : "Send an Inquiry"}{" "}
-            <ArrowRight aria-hidden="true" size={18} />
+            <WebsiteArrow />
           </Link>
         </div>
       </div>

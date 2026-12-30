@@ -2,6 +2,8 @@
 @import './tailwind.css';
 @import './theme.css';
 @import './website.css';
+@import './project-cards.css';
+@import './service-cards.css';
 
 html {
   scroll-behavior: smooth;

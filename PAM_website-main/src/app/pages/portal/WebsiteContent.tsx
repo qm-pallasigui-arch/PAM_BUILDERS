@@ -96,7 +96,16 @@ export function WebsiteContent({ about = false }: { about?: boolean }) {
   if (error) return <p role="alert">{error}</p>;
   return (
     <div className="space-y-6">
-      <PageHeader section="Website content" title={about ? "About page" : "Website projects"} description="Changes go live when you save. Draft projects stay private." actions={<Button disabled={busy} onClick={save}>Save website content</Button>} />
+      <PageHeader
+        section="Website content"
+        title={about ? "About page" : "Website projects"}
+        description="Changes go live when you save. Draft projects stay private."
+        actions={
+          <Button disabled={busy} onClick={save}>
+            Save website content
+          </Button>
+        }
+      />
 
       {about ? (
         <section className="rounded-xl border bg-white p-6 space-y-4">
@@ -215,7 +224,7 @@ export function WebsiteContent({ about = false }: { about?: boolean }) {
                   const preview = {
                     ...p,
                     client: p.showClient ? linked?.client : undefined,
-                    location: p.showLocation ? linked?.location : undefined,
+                    location: p.showLocation ? linked?.location : p.location,
                     budget: p.showBudget ? linked?.budget : undefined,
                   };
                   return (
@@ -416,7 +425,10 @@ export function WebsiteContent({ about = false }: { about?: boolean }) {
                     <fieldset className="space-y-2 rounded border p-3">
                       <legend>Services for project filtering</legend>
                       {services.map((service) => (
-                        <label className="flex items-center gap-2" key={service.id}>
+                        <label
+                          className="flex items-center gap-2"
+                          key={service.id}
+                        >
                           <input
                             type="checkbox"
                             checked={

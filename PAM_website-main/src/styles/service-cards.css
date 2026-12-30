@@ -1,0 +1,109 @@
+/* Supplied service-card reference, isolated from project cards and section headings. */
+.service-cards,
+.service-cards-grid,
+.service-card,
+.service-card * {
+  box-sizing: content-box;
+}
+.service-cards {
+  padding: 48px 24px;
+  background: #fbfbf6;
+  font-family: Figtree, sans-serif;
+  color: #1f2421;
+}
+.service-cards-heading {
+  max-width: 840px;
+  margin-inline: auto;
+}
+.service-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+  max-width: 840px;
+  margin: 0 auto;
+}
+.service-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #fff;
+  border: 1px solid #e3e3dc;
+  border-top: 4px solid #efbd3c;
+  border-radius: 12px;
+  padding: 24px;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: normal;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.service-card:hover,
+.service-card:focus-within {
+  border-color: #c9981c;
+  box-shadow: 0 14px 30px rgba(60, 48, 10, 0.16);
+}
+.website-shell .service-card h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: normal;
+  letter-spacing: normal;
+  text-wrap: wrap;
+}
+.website-shell .service-card p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #4d524f;
+}
+.service-card ul {
+  margin: 0;
+  padding: 16px 0 0 18px;
+  border-top: 1px solid #e3e3dc;
+  font-size: 15px;
+  line-height: 1.8;
+  list-style: disc;
+}
+.service-card li::marker {
+  color: #c9981c;
+}
+.service-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.service-card-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2421;
+}
+.service-card-actions .service-card-button {
+  background: #efbd3c;
+  padding: 0 18px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.service-card-actions .service-card-button:hover {
+  background: #e2ad22;
+}
+.service-card-more {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.website-shell .service-card a:focus-visible {
+  outline: 3px solid #1f2421;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .service-card {
+    transition: none;
+  }
+}

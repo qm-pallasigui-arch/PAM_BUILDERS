@@ -118,6 +118,7 @@ test("public pages, portal, SPA shell and app assets are gated without a cookie"
   for (const path of [
     "/services",
     "/projects",
+    "/projects/antipolo-rest-house/01.jpg",
     "/contact?service=Renovation",
     "/portal/login",
     "/index.html",
