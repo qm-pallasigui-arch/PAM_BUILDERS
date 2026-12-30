@@ -45,8 +45,8 @@ export function Projects() {
       <WebsiteIntro eyebrow="Our work" title="A closer look at each project.">
         <p>Explore selected PAM Builders projects.</p>
       </WebsiteIntro>
-      <section className="site-section">
-        <div className="site-container">
+      <section className="project-cards">
+        <div className="project-cards-wrap">
           {loading ? (
             <p role="status">Loading projects…</p>
           ) : error ? (
@@ -121,7 +121,7 @@ export function Projects() {
                   </button>
                 </div>
               )}
-              <div className="site-service-grid">
+              <div className="project-cards-grid">
                 {projects.map((project) => (
                   <WebsiteProjectCard
                     key={project.id}

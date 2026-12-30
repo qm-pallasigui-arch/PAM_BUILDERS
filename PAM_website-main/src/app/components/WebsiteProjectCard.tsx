@@ -1,11 +1,31 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { WebsiteArrow } from "./WebsiteArrow";
 import { publicAsset, isSampleProject } from "../website/publicContent";
 import type { WebsiteProject } from "../portal/content";
 import { formatCurrency } from "../portal/utils";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { projectPhotos } from "../website/projectPresentation";
+
+// Labels and alternative text supplied in the owner's card reference.
+const referenceCards: Record<
+  string,
+  { tag: string; alt: string; label?: string }
+> = {
+  "barlington-place": {
+    tag: "Residential",
+    alt: "Two-storey house with wood slat screens",
+  },
+  "limcoa-food-processing-plant": {
+    tag: "Industrial",
+    alt: "Food plant with yellow and blue facade",
+  },
+  "pool-repair-waterproofing": {
+    tag: "Repair",
+    alt: "Lit swimming pool at night",
+    label: "Pool Repair and Waterproofing",
+  },
+};
 
 export function WebsiteProjectCard({
   project,
@@ -22,47 +42,41 @@ export function WebsiteProjectCard({
   if (!footer) {
     const photos = projectPhotos(project);
     const cover = photos[0];
-    const portrait =
-      cover?.width && cover?.height && cover.height > cover.width * 1.2;
+    const reference = referenceCards[project.id];
+    const tag = reference?.tag || project.category;
     return (
-      <article className="site-service-card site-project-card">
-        {cover && (
-          <div
-            className={`site-project-card-media${portrait ? " site-project-card-contain" : ""}`}
-          >
-            <ImageWithFallback
+      <Link
+        className="project-card"
+        to={`/projects/${encodeURIComponent(project.id)}`}
+        aria-label={`View project: ${reference?.label || project.title}`}
+      >
+        <span className="project-card-media">
+          {cover && (
+            <img
               src={cover.src}
-              alt={cover.alt}
+              alt={reference?.alt || cover.alt}
               width={cover.width}
               height={cover.height}
               loading="lazy"
               decoding="async"
             />
-          </div>
-        )}
-        <div className="site-project-card-body">
-          <div className="site-project-card-meta">
-            {project.category && <span>{project.category}</span>}
-            {project.location && <span>{project.location}</span>}
-            {photos.length > 0 && (
-              <span>
-                {photos.length} {photos.length === 1 ? "photo" : "photos"}
-              </span>
-            )}
-          </div>
-          <h2 className="site-project-card-title">{project.title}</h2>
-          {project.description && <p>{project.description}</p>}
-        </div>
-        <Link
-          className="site-link"
-          to={`/projects/${encodeURIComponent(project.id)}`}
-          aria-label={`View ${project.title}`}
-        >
-          View project <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-      </article>
+          )}
+          <span className="project-card-count">
+            {photos.length} {photos.length === 1 ? "photo" : "photos"}
+          </span>
+        </span>
+        <span className="project-card-body">
+          {tag && <span className="project-card-tag">{tag}</span>}
+          <span className="project-card-name">{project.title}</span>
+          <span className="project-card-cta">
+            View project
+            <WebsiteArrow />
+          </span>
+        </span>
+      </Link>
     );
   }
+
   return (
     <article
       className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-white shadow-sm"

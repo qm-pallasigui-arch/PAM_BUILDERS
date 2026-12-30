@@ -1,5 +1,5 @@
 ﻿import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { WebsiteArrow } from "../components/WebsiteArrow";
 import { InquiryCTA, ProcessSteps } from "../components/WebsiteSections";
 import { WebsiteProjectCard } from "../components/WebsiteProjectCard";
 import { useWebsiteContent } from "../portal/content";
@@ -37,7 +37,7 @@ export function Home() {
             {serviceChoices.map((choice) => (
               <Link key={choice.id} to={`/services#${choice.id}`}>
                 <span>{choice.title}</span>
-                <ArrowRight size={20} aria-hidden="true" />
+                <WebsiteArrow />
               </Link>
             ))}
             <p className="mt-6 text-sm text-stone-600">
@@ -48,18 +48,10 @@ export function Home() {
         </div>
       </section>
       {!loading && !error && projects.length > 0 && (
-        <section className="site-section">
-          <div className="site-container">
-            <div className="site-section-heading">
-              <div>
-                <p className="site-eyebrow">Our work</p>
-                <h2>Selected projects</h2>
-              </div>
-              <Link to="/projects" className="site-link">
-                Explore projects <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-            </div>
-            <div className="site-service-grid">
+        <section className="project-cards">
+          <div className="project-cards-wrap">
+            <h2>Our projects</h2>
+            <div className="project-cards-grid">
               {projects.map((project) => (
                 <WebsiteProjectCard
                   key={project.id}
@@ -94,7 +86,7 @@ export function Home() {
                   className="site-link"
                   aria-label={`Explore services: ${choice.title.toLowerCase()}`}
                 >
-                  Explore services <ArrowRight aria-hidden="true" size={16} />
+                  Explore services <WebsiteArrow />
                 </Link>
               </article>
             ))}
@@ -134,7 +126,7 @@ export function Home() {
               discuss the scope and practical steps needed to move it forward.
             </p>
             <Link to="/about" className="site-link mt-5">
-              Meet PAM Builders <ArrowRight aria-hidden="true" size={16} />
+              Meet PAM Builders <WebsiteArrow />
             </Link>
           </div>
         </div>

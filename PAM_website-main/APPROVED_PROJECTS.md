@@ -15,7 +15,8 @@ excluded. Legacy sample projects remain excluded from public pages.
 All 20 approved JPEGs are organized under `public/projects/<project-id>/01.jpg`
 and, where supplied, `02.jpg`. Antipolo Rest House, Apartment Renovation and Cistern
 Float Valve use their second photo as the cover; other projects use the first.
-Cards use consistent 4:3 frames, with tall portrait photos fitted instead of cropped.
+Cards now follow the supplied reference: consistent 4:3 frames with cover cropping.
+The detail viewer still shows complete original images without cropping.
 The detail page shows an uncropped main photo, selectable thumbnails and an in-page
 viewer with arrow keys, Escape, focus restoration and an optional original-file link.
 Card images and thumbnails load lazily; dimensions reserve layout space. Image files are unchanged originals,

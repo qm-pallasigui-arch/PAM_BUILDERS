@@ -10,53 +10,26 @@ export function About() {
         title="A practical approach to building."
       >
         <p>
-          Design, construction, and project coordination for the places people
-          call home and the spaces where they work.
+          PAM Builders Construction Corporation is a Marikina-based contractor
+          providing design, construction, renovation, and project coordination.
         </p>
       </WebsiteIntro>
-      <section className="site-section">
-        <div className="site-container grid md:grid-cols-2 gap-6 md:gap-12">
-          <div>
-            <p className="site-eyebrow">Who we are</p>
-            <h2>
-              Planning and building,
-              <br />
-              with purpose.
-            </h2>
-          </div>
-          <div className="site-prose">
-            <p>
-              PAM Builders Construction Corporation is a general contractor and
-              construction management company based in Marikina City. We work
-              across design and build, building plans, general construction,
-              renovations, and specialist finishing work.
-            </p>
-            <p>
-              Every project starts with a different set of needs. Our approach
-              is to understand those needs, define the work, and coordinate the
-              steps that bring the plan together.
-            </p>
-          </div>
-        </div>
-      </section>
       <section className="site-section bg-[#f0f1ea]">
         <div className="site-container grid md:grid-cols-2 gap-6 md:gap-12">
           <article className="border-t-2 border-[#b48b20] pt-4">
             <p className="site-eyebrow">Our mission</p>
             <h2>Build with care.</h2>
             <p className="site-prose mt-3">
-              To deliver thoughtful construction solutions through careful
-              planning, dependable coordination, and attention to the quality of
-              the finished work.
+              To deliver well-planned construction with dependable coordination
+              and careful workmanship.
             </p>
           </article>
           <article className="border-t-2 border-[#b48b20] pt-4">
             <p className="site-eyebrow">Our vision</p>
             <h2>Earn lasting trust.</h2>
             <p className="site-prose mt-3">
-              To become a trusted construction partner for people and
-              businesses, creating spaces that serve them well for years to
-              come.
+              To be a trusted construction partner, creating spaces that serve
+              people and businesses for years to come.
             </p>
           </article>
         </div>
@@ -65,27 +38,24 @@ export function About() {
         <div className="site-container">
           <div className="site-section-heading">
             <div>
-              <p className="site-eyebrow">What matters to us</p>
-              <h2>Standards that guide our work.</h2>
+              <p className="site-eyebrow">Our values</p>
+              <h2>How we work.</h2>
             </div>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {[
               [
                 "Quality",
-                "Pay attention to materials, workmanship, and the details of the agreed scope.",
+                "Choose materials carefully and attend to workmanship.",
               ],
               [
                 "Collaboration",
-                "Listen to the client and keep decisions connected to their priorities.",
+                "Listen to clients and work toward shared priorities.",
               ],
-              [
-                "Clarity",
-                "Discuss scope, responsibilities, and changes so expectations stay clear.",
-              ],
+              ["Clarity", "Keep scope, responsibilities, and changes clear."],
               [
                 "Accountability",
-                "Take responsibility for the work and communicate when issues need attention.",
+                "Own the work and communicate issues promptly.",
               ],
             ].map(([title, description]) => (
               <article key={title} className="border-t border-stone-300 pt-4">
