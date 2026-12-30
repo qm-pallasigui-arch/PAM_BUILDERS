@@ -4,7 +4,15 @@ import type { Database } from "./db.js";
 import { authenticate, roles, projectAccess, HttpError } from "./security.js";
 import pageDefaults from "../../src/app/portal/pageDefaults.json";
 import { validateImage } from "./validation.js";
+import { approvedProjectAssetUrls } from "../../src/app/website/approvedProjects.js";
 const assetUrl = z.string().regex(/^$|^\/api\/portal\/assets\/\d+$/);
+const projectAssetUrl = z
+  .string()
+  .refine(
+    (url) =>
+      assetUrl.safeParse(url).success || approvedProjectAssetUrls.has(url),
+    "Choose an approved project photo or upload a website image.",
+  );
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const requiredText = z.string().trim().min(1).max(200);
 const phone = z
@@ -72,7 +80,7 @@ const contentSchema = z.object({
         title: z.string().trim().min(1).max(200),
         description: z.string().max(10000),
         image: z.union([
-          assetUrl,
+          projectAssetUrl,
           z
             .string()
             .url()
@@ -81,6 +89,17 @@ const contentSchema = z.object({
               "Upload a project image.",
             ),
         ]),
+        gallery: z
+          .array(
+            z.object({
+              src: projectAssetUrl.refine((url) => url.length > 0),
+              alt: z.string().trim().min(1).max(500),
+              width: z.number().int().min(1).max(20000),
+              height: z.number().int().min(1).max(20000),
+            }),
+          )
+          .max(20)
+          .optional(),
         details: z
           .object({
             year: z.string().max(50),
@@ -99,6 +118,7 @@ const contentSchema = z.object({
           })
           .optional(),
         category: z.string().max(100),
+        location: z.string().trim().max(200).optional(),
         color: color.nullable(),
         order: z.number().int(),
         published: z.boolean(),
@@ -258,6 +278,7 @@ export async function contentRoute(
       if (p.linkedProjectId) await projectAccess(db, user, p.linkedProjectId);
     const projectImages = content.projects.flatMap((project) => [
       project.image,
+      ...(project.gallery ?? []).map((photo) => photo.src),
       project.caseStudy?.beforeImage ?? "",
       project.caseStudy?.afterImage ?? "",
     ]);
@@ -282,7 +303,7 @@ export async function contentRoute(
       )
         throw new HttpError(
           400,
-          "Project covers and leadership photos must be images.",
+          "Project covers, galleries and leadership photos must be images.",
         );
     }
     // Publish only files referenced by currently published content; draft uploads stay private.
@@ -292,6 +313,7 @@ export async function contentRoute(
         .filter((p) => p.published)
         .flatMap((p) => [
           p.image,
+          ...(p.gallery ?? []).map((photo) => photo.src),
           p.caseStudy?.beforeImage ?? "",
           p.caseStudy?.afterImage ?? "",
         ]),

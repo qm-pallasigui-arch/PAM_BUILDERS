@@ -34,6 +34,7 @@ export const defaultPages = pageDefaults as {
   contact: ContactContent;
 };
 export interface WebsiteProject {
+  gallery?: { src: string; alt: string; width: number; height: number }[];
   details?: { year: string; duration: string; size: string };
   serviceIds?: string[];
   caseStudy?: {

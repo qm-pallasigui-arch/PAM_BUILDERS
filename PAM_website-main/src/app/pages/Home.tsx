@@ -4,11 +4,10 @@ import { InquiryCTA, ProcessSteps } from "../components/WebsiteSections";
 import { WebsiteProjectCard } from "../components/WebsiteProjectCard";
 import { useWebsiteContent } from "../portal/content";
 import { serviceChoices } from "../website/services";
+import { featuredProjects } from "../website/projectPresentation";
 export function Home() {
   const { content, loading, error } = useWebsiteContent();
-  const projects = [...content.projects]
-    .sort((a, b) => a.order - b.order)
-    .slice(0, 3);
+  const projects = featuredProjects(content.projects);
   return (
     <div>
       <section className="site-hero">

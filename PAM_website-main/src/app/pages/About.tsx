@@ -1,8 +1,8 @@
-﻿import { LeadershipCard, RegistrationCard } from "../components/ContentCards";
+﻿import { RegistrationCard } from "../components/ContentCards";
 import { InquiryCTA, WebsiteIntro } from "../components/WebsiteSections";
 import { useWebsiteContent } from "../portal/content";
 export function About() {
-  const { content, loading, error } = useWebsiteContent();
+  const { content } = useWebsiteContent();
   return (
     <div>
       <WebsiteIntro
@@ -96,23 +96,7 @@ export function About() {
           </div>
         </div>
       </section>
-      {!loading && !error && content.leadership.length > 0 && (
-        <section className="site-section border-t border-stone-200">
-          <div className="site-container">
-            <div className="site-section-heading">
-              <div>
-                <p className="site-eyebrow">Our people</p>
-                <h2>The team behind PAM.</h2>
-              </div>
-            </div>
-            <div className="grid sm:grid-cols-2 gap-6 max-w-3xl">
-              {content.leadership.map((member) => (
-                <LeadershipCard key={member.id} member={member} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      {/* Our People is withheld until the owner finalizes the team content. */}
       {content.birUrl && (
         <section className="site-section border-t border-stone-200">
           <div className="site-container">

@@ -8,6 +8,7 @@ import { createHandler } from '../server/portal/handler.js';
 import type { Database } from '../server/portal/db.js';
 import { date, validateImage } from '../server/portal/validation.js';
 import { isMilestoneDelayed } from '../src/app/portal/utils.js';
+import { approvedProjects } from '../src/app/website/approvedProjects.js';
 
 process.env.SESSION_SECRET = 'test-only-session-secret-with-at-least-32-characters';
 const pg = new PGlite();
@@ -242,6 +243,34 @@ test('website publication filters drafts and private fields and governs file vis
  assert.deepEqual((await request('permit-templates','GET',{},cookies[3])).body,['Building permit']);
  assert.equal((await request('content','PUT',{...content,projects:[]},cookies[1])).status,200);
  assert.equal((await request('content','GET',{},cookies[1])).body.projects.length,0);
+});
+
+test('project galleries preserve approved static photos and control uploaded image publication', async () => {
+ const original=(await request('content','GET',{},cookies[1])).body;
+ const project=structuredClone(approvedProjects[0]);
+ const upload=await request('assets','POST',{name:'gallery.png',contentType:'image/png',data:blobBytes.toString('base64')},cookies[1]);
+ assert.equal(upload.status,201);
+ const path=upload.body.url.replace('/api/portal/','');
+ project.gallery!.push({src:upload.body.url,alt:'Additional project view',width:100,height:100});
+ const content={...original,projects:[project]};
+ assert.equal((await request('content','PUT',content,cookies[1])).status,200);
+ assert.deepEqual((await request('public-content')).body.projects[0].gallery,project.gallery);
+ assert.equal((await request('public-content')).body.projects[0].location,'Antipolo');
+ assert.equal((await request(path)).status,200);
+ for(const src of ['/projects/sir-george-salon/01.jpg','https://example.com/photo.jpg','/api/portal/assets/999999']) {
+   const invalid=structuredClone(content);
+   invalid.projects[0].gallery![0].src=src;
+   assert.equal((await request('content','PUT',invalid,cookies[1])).status,400);
+ }
+ const pdf=await request('assets','POST',{name:'not-a-photo.pdf',contentType:'application/pdf',data:Buffer.from('%PDF-1.7 test').toString('base64')},cookies[1]);
+ const invalid=structuredClone(content);
+ invalid.projects[0].gallery![0].src=pdf.body.url;
+ assert.equal((await request('content','PUT',invalid,cookies[1])).status,400);
+ project.published=false;
+ assert.equal((await request('content','PUT',content,cookies[1])).status,200);
+ assert.equal((await request('public-content')).body.projects.length,0);
+ assert.equal((await request(path)).status,401);
+ assert.equal((await request('content','PUT',original,cookies[1])).status,200);
 });
 
 test('permits retain status and attachments on project edits and reject another project file',async()=>{
