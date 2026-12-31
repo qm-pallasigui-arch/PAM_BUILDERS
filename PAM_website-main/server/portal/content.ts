@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { z } from "zod";
 import type { Database } from "./db.js";
 import { authenticate, roles, projectAccess, HttpError } from "./security.js";
-import pageDefaults from "../../src/app/portal/pageDefaults.json";
+import pageDefaults from "../../src/app/portal/pageDefaults.json" with { type: "json" };
 import { validateImage } from "./validation.js";
 import { approvedProjectAssetUrls } from "../../src/app/website/approvedProjects.js";
 const assetUrl = z.string().regex(/^$|^\/api\/portal\/assets\/\d+$/);
