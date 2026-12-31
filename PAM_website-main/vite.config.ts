@@ -6,6 +6,14 @@ import { comingSoonPlugin } from './scripts/comingSoonPlugin'
 
 export default defineConfig({
   plugins: [
+    {
+      name: 'disallow-production-demo-portal',
+      config(_, { mode }) {
+        if (mode === 'demo' && process.env.VERCEL_ENV === 'production') {
+          throw new Error('The demo portal must not be built for Vercel Production. Use npm run build.');
+        }
+      },
+    },
     comingSoonPlugin(),
     // The React and Tailwind plugins are both required for Make, even if
     // Tailwind is not being actively used – do not remove them

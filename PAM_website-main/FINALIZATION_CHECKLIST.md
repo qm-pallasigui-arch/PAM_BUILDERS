@@ -22,12 +22,12 @@ This is a launch checklist, not authorization to deploy or change DNS.
   availability and the agreed phone/in-person consultation wording.
 - Check failed inquiry handling, retained values, consent and keyboard navigation.
   If attachments are enabled, verify their delivery and cleanup configuration.
-- Resolve the staff-portal launch scope: `vercel.json` currently uses `build:demo`.
-  The website portfolio works in this build, but demo staff data is not persistent.
-  Either withhold the staff demo from public launch or complete a separate production
-  portal rollout with real accounts, persistent data and access review. Changing to
-  the backend build also requires importing the approved portfolio into its content
-  store; do not seed a live database with development fixtures.
+- Production portal database setup completed 31 December 2026: schema migrated,
+  one active company admin created, and 12 approved projects imported. Verification
+  found no demo users or sample website projects; the contact rate-limit table kept
+  its original row. Confirm the Vercel Production `SESSION_SECRET` before deploying
+  the backend build, then test the live login and session. See
+  `PRODUCTION_PORTAL_SETUP.md`.
 - Prepare full-site SEO before opening the site: page metadata/canonical URLs and a
   sitemap covering approved public pages. The current sitemap is served by the
   coming-soon gate and contains only the homepage; that handler is bypassed when the
@@ -59,7 +59,7 @@ This is a launch checklist, not authorization to deploy or change DNS.
 
 ## Verification already completed locally
 
-- TypeScript and `build:demo` pass; existing dependency-comment and bundle warnings remain.
+- TypeScript, the production build and `build:demo` pass; existing dependency-comment and bundle warnings remain.
 - Automated suite: 69 passing tests, with the portal suite rechecked after the public
   location assertion was added (19 passing).
 - Browser checks: all 20 photos, 12 project cards, keyboard photo viewer, failure

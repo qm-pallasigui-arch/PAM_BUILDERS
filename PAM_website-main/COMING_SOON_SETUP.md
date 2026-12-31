@@ -61,7 +61,7 @@ The local plugin also supports `vite preview` for testing the built files. It re
 
 Set `COMING_SOON_ENABLED=false` in the appropriate Vercel environment and redeploy after approval. Normal routes, app assets, APIs, and the original robots policy return. Remove the preview secret when it is no longer needed. The standalone coming-soon page remains accessible directly and points its canonical URL at the main homepage.
 
-Before launch, complete the separately deferred email/database configuration and real delivery/reply test in `CONTACT_BOOKING_SETUP.md`. The current host build still uses portal demo mode; this change does not configure production staff accounts or a database.
+Before launch, complete the email/database configuration and real delivery/reply test in `CONTACT_BOOKING_SETUP.md`. Prepare the production staff account and approved portfolio using `PRODUCTION_PORTAL_SETUP.md` before deploying the backend build.
 
 ## Verification
 
