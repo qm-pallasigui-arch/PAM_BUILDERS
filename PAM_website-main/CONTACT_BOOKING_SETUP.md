@@ -20,7 +20,7 @@ Copy `.env.example` to a private `.env` for local work. Never put these values i
 
 The recipient is fixed to `admin@pambuilderscorp.com`. The visitor's validated email becomes `Reply-To`; it never becomes `From`. Old `RECEIVING_EMAIL` and `FROM_NAME` settings are no longer used. Resend must authenticate the sender's domain; a syntactically valid address alone does not establish authentication. See [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction). Obtain owner approval before any required DNS changes or paid plan changes.
 
-The existing Vercel build remains in portal demo mode. Inquiry sending is independent of that mode and always calls the real server endpoint. Do not enter sample inquiries on a deployed, configured form unless you intend to send them.
+The Vercel configuration now builds the database-backed staff portal. Inquiry sending remains independent and calls the real server endpoint. Do not enter sample inquiries on a deployed, configured form unless you intend to send them.
 
 ## Local run and migration
 

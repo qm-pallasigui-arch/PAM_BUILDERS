@@ -2,7 +2,7 @@
 
 Follow these steps in order. Each one is required before your site goes live.
 
-> The current Vercel configuration builds a database-free demo with `npm run build:demo`. For real staff accounts, change `vercel.json` buildCommand to `npm run build` before following the deployment steps below.
+> The Vercel configuration now uses `npm run build` for the database-backed portal. Complete [PRODUCTION_PORTAL_SETUP.md](PRODUCTION_PORTAL_SETUP.md) before deploying this build. `build:demo` is for local demonstrations only.
 
 ## Internal portal backend setup (2026-10-06)
 
@@ -218,10 +218,10 @@ When you're ready to buy a domain:
 
 ## Step 8 (Internal Portal) — Construction Project Tracking System
 
-An internal staff portal now lives at `/portal/*` (login, dashboards, project/site
-management, daily progress reports, milestones, notifications). It currently runs
-entirely on **mock data stored in your browser's localStorage** — it is a clickable
-preview, not a live multi-user system yet.
+An internal staff portal lives at `/portal/*` (login, dashboards, project/site
+management, daily progress reports, milestones, notifications). The production
+build uses the portal API and PostgreSQL. Use `npm run dev:demo` only for local
+demonstrations with sample data.
 
 Demo accounts (`src/app/portal/mockData.ts`):
 
@@ -231,10 +231,8 @@ Demo accounts (`src/app/portal/mockData.ts`):
 | pm@pambuilders.com | pm123 | Project Manager |
 | site@pambuilders.com | site123 | Site Staff |
 
-**Before this goes live for real staff**, a backend needs to be built — database,
-real authentication, and photo upload storage. The full scope, API contract, and
-step-by-step plan are in [`.github/agents/portal-backend-build.agent.md`](.github/agents/portal-backend-build.agent.md).
-At a minimum you'll need to add these environment variables once that work is done:
+Before real staff use the portal, complete the database and admin account setup in
+[PRODUCTION_PORTAL_SETUP.md](PRODUCTION_PORTAL_SETUP.md). Runtime variables include:
 
 - `DATABASE_URL` — Postgres connection string (Vercel Postgres or Neon both work)
 - `SESSION_SECRET` — for signing session cookies
