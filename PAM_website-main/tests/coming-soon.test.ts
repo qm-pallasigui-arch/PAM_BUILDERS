@@ -338,8 +338,13 @@ test("deployed middleware defaults to closed without environment variables", () 
       "1",
     );
     process.env.VERCEL_ENV = "production";
+    assert.equal(middleware(request("/services")).headers.get("x-middleware-next"), "1");
+    assert.equal(middleware(request("/")).headers.get("x-middleware-next"), "1");
+    delete process.env.COMING_SOON_ENABLED;
     assert.equal(middleware(request("/services")).status, 303);
     assert.equal(middleware(request("/")).headers.get("x-middleware-rewrite"), origin + "/coming-soon.html");
+    process.env.COMING_SOON_ENABLED = "true";
+    assert.equal(middleware(request("/services")).status, 303);
   } finally {
     if (previous === undefined) delete process.env.COMING_SOON_ENABLED;
     else process.env.COMING_SOON_ENABLED = previous;

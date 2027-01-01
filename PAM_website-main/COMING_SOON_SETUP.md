@@ -18,7 +18,7 @@ After the owner approves deployment:
    ```
 
 3. Save it in your password manager and Vercel, not in source code, a commit, or a shared message.
-4. Deploy the reviewed changes. Production keeps the gate **enabled** until a separately approved full-site launch, even if `COMING_SOON_ENABLED` is set to `false`. Preview and local environments can still disable it with that setting. A missing/short secret keeps the public gate closed and disables preview access.
+4. Deploy the reviewed changes. `COMING_SOON_ENABLED=true` (or an unset value) keeps the gate enabled in Production and Preview. An explicit `false` disables it after the deployment that receives the value. A missing/short preview secret keeps an enabled public gate closed and disables preview access.
 5. Confirm a private/incognito visit to both your configured apex domain and `www.pambuilderscorp.com` shows the coming-soon content at `/`, while private preview still opens the full site. Keep the existing Squarespace domain registration and Vercel DNS configuration.
 
 ## Enter and leave private preview
@@ -59,7 +59,7 @@ The local plugin also supports `vite preview` for testing the built files. It re
 
 ## Launch later
 
-After owner approval, make a reviewed code change to lift the Production hold, set `COMING_SOON_ENABLED=false`, and redeploy. Normal routes, app assets, APIs, and the original robots policy then return. Remove the preview secret when it is no longer needed. The standalone coming-soon page remains accessible directly and points its canonical URL at the main homepage.
+After owner approval, set `COMING_SOON_ENABLED=false` for Vercel Production and redeploy this reviewed code. Normal routes, app assets, APIs, and the original robots policy then return. Remove the preview secret when it is no longer needed. The standalone coming-soon page remains accessible directly and points its canonical URL at the main homepage.
 
 Before launch, complete the email/database configuration and real delivery/reply test in `CONTACT_BOOKING_SETUP.md`. Prepare the production staff account and approved portfolio using `PRODUCTION_PORTAL_SETUP.md` before deploying the backend build.
 

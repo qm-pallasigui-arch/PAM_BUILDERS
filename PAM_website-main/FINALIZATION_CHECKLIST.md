@@ -42,8 +42,8 @@ This is a launch checklist, not authorization to deploy or change DNS.
 - Merge the reviewed branch to `main` when approved. A configured Vercel Git integration
   may deploy automatically on merge; verify its Production settings beforehand.
 - Keep the coming-soon gate enabled until the owner approves opening the full site.
-  For that launch, remove the Production hold in middleware as an approved code change,
-  set `COMING_SOON_ENABLED=false` in Production, and redeploy.
+  For that launch, set `COMING_SOON_ENABLED=false` in Production and redeploy
+  the reviewed middleware change that honors this setting.
 - Check the canonical HTTPS domain, navigation, direct project links, images, inquiry
   delivery, booking links, robots rules and XML sitemap from a clean browser session.
 - Keep the previous deployment available as a rollback target. No DNS change is
