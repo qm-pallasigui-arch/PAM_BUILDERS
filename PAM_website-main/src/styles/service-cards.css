@@ -85,6 +85,14 @@
   font-weight: 700;
   color: #1f2421;
 }
+.service-card-actions svg {
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+.service-card:hover .service-card-actions svg,
+.service-card-actions a:focus-visible svg {
+  transform: translateX(3px);
+}
 .service-card-actions .service-card-button {
   background: #efbd3c;
   padding: 0 18px;
@@ -103,7 +111,11 @@
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .service-card {
+  .service-card,
+  .service-card-actions svg {
     transition: none;
+  }
+  .service-card-actions svg {
+    transform: none;
   }
 }

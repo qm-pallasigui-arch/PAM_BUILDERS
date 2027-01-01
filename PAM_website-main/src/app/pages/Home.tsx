@@ -77,18 +77,19 @@ export function Home() {
           </div>
           <div className="site-service-grid">
             {serviceChoices.map((choice) => (
-              <article className="site-service-card" key={choice.id}>
+              <Link
+                className="site-service-card"
+                key={choice.id}
+                to={`/services#${choice.id}`}
+                aria-label={`Explore services: ${choice.title.toLowerCase()}`}
+              >
                 <h3>{choice.title}</h3>
                 <p className="site-service-category">{choice.group}</p>
                 <p>{choice.description}</p>
-                <Link
-                  to={`/services#${choice.id}`}
-                  className="site-link"
-                  aria-label={`Explore services: ${choice.title.toLowerCase()}`}
-                >
+                <span className="site-link">
                   Explore services <WebsiteArrow />
-                </Link>
-              </article>
+                </span>
+              </Link>
             ))}
           </div>
         </div>

@@ -102,6 +102,10 @@
   font-size: 15px;
   min-height: 28px;
 }
+.project-card-cta svg {
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
 .project-card:hover,
 .project-card:focus-visible {
   border-color: #c9981c;
@@ -110,13 +114,21 @@
 .project-card:hover img {
   transform: scale(1.05);
 }
+.project-card:hover .project-card-cta svg,
+.project-card:focus-visible .project-card-cta svg {
+  transform: translateX(3px);
+}
 .website-shell .project-card:focus-visible {
   outline: 3px solid #1f2421;
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
   .project-card,
-  .project-card-media img {
+  .project-card-media img,
+  .project-card-cta svg {
     transition: none;
+  }
+  .project-card-cta svg {
+    transform: none;
   }
 }

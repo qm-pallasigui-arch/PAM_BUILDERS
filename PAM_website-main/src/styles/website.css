@@ -436,6 +436,8 @@
   display: flex;
   flex-direction: column;
   align-items: start;
+  color: inherit;
+  text-decoration: none;
 }
 .site-service-card > p {
   color: var(--site-muted);
@@ -878,11 +880,17 @@
 .website-shell .site-service-card {
   transition:
     border-color 160ms ease,
-    background-color 160ms ease;
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 }
-.website-shell .site-service-card:focus-within {
-  border-color: #987111;
-  background: #fffef8;
+.website-shell .site-service-card:focus-visible {
+  border-color: #c9981c;
+  box-shadow: 0 14px 30px rgba(60, 48, 10, 0.16);
+  outline: 3px solid #1f2421;
+  outline-offset: 3px;
+}
+.website-shell .site-service-card:focus-visible .site-link svg {
+  transform: translateX(3px);
 }
 .website-shell .site-form :is(input, select, textarea) {
   transition:
@@ -916,7 +924,11 @@
     transform: translateX(3px);
   }
   .website-shell .site-service-card:hover {
-    border-color: #b9ad87;
+    border-color: #c9981c;
+    box-shadow: 0 14px 30px rgba(60, 48, 10, 0.16);
+  }
+  .website-shell .site-service-card:hover .site-link svg {
+    transform: translateX(3px);
   }
   .website-shell .site-filter :is(a, button):hover:not([aria-pressed="true"]),
   .website-shell .site-hero-aside a:hover {
