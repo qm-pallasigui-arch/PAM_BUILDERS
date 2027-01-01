@@ -327,7 +327,9 @@ test("local testing uses a separate cookie; non-local HTTP cannot grant a bypass
 });
 test("deployed middleware defaults to closed without environment variables", () => {
   const previous = process.env.COMING_SOON_ENABLED;
+  const previousVercelEnv = process.env.VERCEL_ENV;
   try {
+    delete process.env.VERCEL_ENV;
     delete process.env.COMING_SOON_ENABLED;
     assert.equal(middleware(request("/services")).status, 303);
     process.env.COMING_SOON_ENABLED = "false";
@@ -335,8 +337,13 @@ test("deployed middleware defaults to closed without environment variables", () 
       middleware(request("/")).headers.get("x-middleware-next"),
       "1",
     );
+    process.env.VERCEL_ENV = "production";
+    assert.equal(middleware(request("/services")).status, 303);
+    assert.equal(middleware(request("/")).headers.get("x-middleware-rewrite"), origin + "/coming-soon.html");
   } finally {
     if (previous === undefined) delete process.env.COMING_SOON_ENABLED;
     else process.env.COMING_SOON_ENABLED = previous;
+    if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousVercelEnv;
   }
 });
