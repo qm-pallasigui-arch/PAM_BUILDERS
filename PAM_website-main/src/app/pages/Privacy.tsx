@@ -12,6 +12,7 @@ export function Privacy() {
       </WebsiteIntro>
       <section className="site-section">
         <div className="site-container site-prose max-w-3xl">
+          <p><strong>Draft for owner review before public launch.</strong></p>
           <p>
             PAM Builders Construction Corporation collects your name, mobile
             number, email, project type, project location, optional budget

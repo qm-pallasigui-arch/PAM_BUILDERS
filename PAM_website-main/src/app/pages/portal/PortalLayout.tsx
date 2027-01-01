@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router";
 import {
   LayoutDashboard,
@@ -19,6 +19,7 @@ import { useAuth } from "../../portal/auth";
 import { Button } from "../../portal/Button";
 import { BrandLogo } from "../../components/BrandLogo";
 import { PortalNavigationEffects } from "../../components/PortalNavigationEffects";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "../../components/ui/dialog";
 import type { Role } from "../../portal/types";
 
 interface NavItem {
@@ -50,6 +51,12 @@ export function PortalLayout() {
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [websiteNavOpen, setWebsiteNavOpen] = useState(true);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktop.matches) setMobileNavOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
   const websiteActive = WEBSITE_ITEMS.some(item=>location.pathname===item.to);
 
   if (loading) {
@@ -130,23 +137,26 @@ export function PortalLayout() {
           <BrandLogo className="h-12 w-auto" />
           <span className="text-gray-950 font-semibold text-sm">Staff Portal</span>
         </Link>
-        <button className="portal-interactive rounded-md p-2 text-gray-950" onClick={() => setMobileNavOpen(true)} aria-label="Open menu">
-          <Menu className="h-6 w-6" />
-        </button>
-      </div>
-      {mobileNavOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div className="w-64 max-h-dvh overflow-y-auto bg-[#f4f4ed] flex flex-col">
+        <Dialog open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+          <DialogTrigger asChild>
+            <button type="button" className="portal-interactive rounded-md p-2 text-gray-950" aria-label="Open menu">
+              <Menu className="h-6 w-6" />
+            </button>
+          </DialogTrigger>
+          <DialogContent showCloseButton={false} className="top-0 left-0 flex h-dvh w-64 max-w-[85vw] translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none border-0 bg-[#f4f4ed] p-0 shadow-none lg:hidden">
+            <DialogTitle className="sr-only">Staff portal menu</DialogTitle>
+            <DialogDescription className="sr-only">Navigate to a portal page or close this menu.</DialogDescription>
             <div className="flex items-center justify-end px-4 h-14 border-b border-stone-300">
-              <button className="portal-interactive rounded-md p-2 text-gray-950" onClick={() => setMobileNavOpen(false)} aria-label="Close menu">
-                <X className="h-6 w-6" />
-              </button>
+              <DialogClose asChild>
+                <button type="button" className="portal-interactive rounded-md p-2 text-gray-950" aria-label="Close menu">
+                  <X className="h-6 w-6" />
+                </button>
+              </DialogClose>
             </div>
             <SidebarContent />
-          </div>
-          <div className="flex-1 bg-black/40" onClick={() => setMobileNavOpen(false)} />
-        </div>
-      )}
+          </DialogContent>
+        </Dialog>
+      </div>
 
       <main className="flex-1 min-w-0 pt-14 lg:pt-0 lg:ml-64">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">

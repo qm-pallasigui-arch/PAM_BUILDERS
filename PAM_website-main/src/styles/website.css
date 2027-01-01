@@ -721,6 +721,28 @@
 .contact-page .site-form textarea {
   min-height: 128px;
 }
+.contact-optional-details {
+  border-top: 1px solid var(--site-line);
+  padding-top: 1rem;
+}
+.contact-optional-details summary {
+  display: list-item;
+  list-style-position: inside;
+  min-height: 44px;
+  padding: 0.5rem 0;
+  cursor: pointer;
+  color: var(--site-ink);
+  font-weight: var(--site-font-bold);
+}
+.contact-optional-details summary:focus-visible {
+  outline: 3px solid var(--site-ink);
+  outline-offset: 3px;
+}
+.contact-optional-fields {
+  display: grid;
+  gap: 1.25rem;
+  padding-top: 1rem;
+}
 .required-mark {
   color: #b42318;
   font-weight: var(--site-font-bold);

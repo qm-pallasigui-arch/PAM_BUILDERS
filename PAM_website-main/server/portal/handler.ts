@@ -44,20 +44,26 @@ export function createHandler(injected?: Database, storage = { put, get, del }, 
       const method = req.method;
       if (path === 'login' && method === 'POST') {
         const input = v.loginInput.parse(req.body);
-        // Persistent, atomic limits across serverless instances, keyed by email and trusted proxy IP.
+        // Only failed passwords count toward these persistent limits.
         const ip = String(req.headers['x-vercel-forwarded-for'] ?? req.socket?.remoteAddress ?? 'unknown').split(',')[0];
         const keys = [sign(`email:${input.email}`), sign(`ip:${ip}`)];
-        for (const [index, key] of keys.entries()) {
-          const { rows } = await db.query(`INSERT INTO login_attempts(key,attempts,reset_at) VALUES($1,1,now()+interval '15 minutes')
-            ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_attempts.reset_at<=now() THEN 1 ELSE login_attempts.attempts+1 END,
-            reset_at=CASE WHEN login_attempts.reset_at<=now() THEN now()+interval '15 minutes' ELSE login_attempts.reset_at END RETURNING attempts`, [key]);
-          if (rows[0].attempts > (index === 0 ? 10 : 100)) throw new HttpError(429, 'Too many sign-in attempts. Try again in 15 minutes.');
-        }
+        const priorAttempts = await db.query('SELECT key,attempts FROM login_attempts WHERE key=ANY($1::text[]) AND reset_at>now()', [keys]);
+        if (priorAttempts.rows.some(({ key, attempts }) => attempts >= (key === keys[0] ? 10 : 100)))
+          throw new HttpError(429, 'Too many sign-in attempts. Try again in 15 minutes.');
         const { rows } = await db.query(`SELECT ${q.userColumns},password_hash FROM users WHERE lower(email)=$1`, [input.email]);
         const row = rows[0];
         // Fixed valid bcrypt hash also performs work for unknown accounts.
         const valid = await compare(input.password, row?.password_hash ?? '$2b$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW');
-        if (!row || !valid || row.status !== 'active') throw new HttpError(401, 'Invalid email or password.');
+        if (!row || !valid || row.status !== 'active') {
+          for (const [index, key] of keys.entries()) {
+            const { rows: failed } = await db.query(`INSERT INTO login_attempts(key,attempts,reset_at) VALUES($1,1,now()+interval '15 minutes')
+              ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_attempts.reset_at<=now() THEN 1 ELSE login_attempts.attempts+1 END,
+              reset_at=CASE WHEN login_attempts.reset_at<=now() THEN now()+interval '15 minutes' ELSE login_attempts.reset_at END RETURNING attempts`, [key]);
+            if (failed[0].attempts > (index === 0 ? 10 : 100))
+              throw new HttpError(429, 'Too many sign-in attempts. Try again in 15 minutes.');
+          }
+          throw new HttpError(401, 'Invalid email or password.');
+        }
         const sendKey = sign(`otp-send:${row.id}`);
         const sendLimit = await db.query(`INSERT INTO login_attempts(key,attempts,reset_at) VALUES($1,1,now()+interval '15 minutes')
           ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_attempts.reset_at<=now() THEN 1 ELSE login_attempts.attempts+1 END,

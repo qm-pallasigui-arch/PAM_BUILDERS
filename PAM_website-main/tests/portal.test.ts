@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { hash } from 'bcryptjs';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHandler } from '../server/portal/handler.js';
+import { sign } from '../server/portal/security.js';
 import type { Database } from '../server/portal/db.js';
 import { date, validateImage } from '../server/portal/validation.js';
 import { isMilestoneDelayed } from '../src/app/portal/utils.js';
@@ -81,6 +82,21 @@ test('email code is required before a session and is single-use',async()=>{
   assert.match(verified.headers['set-cookie'],/pam_login_challenge=;.*Max-Age=0/);
   assert.equal((await request('me','GET',{},verified.headers['set-cookie'].split(';')[0])).status,200);
   assert.equal((await request('verify-code','POST',{code},challenge)).status,401);
+});
+test('valid passwords do not count as failed sign-in attempts',async()=>{
+  const emailKey = sign('email:admin0@example.com');
+  const ipKey = sign('ip:127.0.0.1');
+  const before = (await db.query('SELECT key,attempts FROM login_attempts WHERE key=ANY($1::text[])',[ [emailKey,ipKey] ])).rows;
+  const started = await request('login','POST',{email:'admin0@example.com',password:'test-password-123'});
+  assert.equal(started.status,202);
+  const after = (await db.query('SELECT key,attempts FROM login_attempts WHERE key=ANY($1::text[])',[ [emailKey,ipKey] ])).rows;
+  assert.deepEqual(after,before);
+  const challenge = started.headers['set-cookie'].split(';')[0];
+  assert.equal((await request('verify-code','POST',{code:codes.get('admin0@example.com')!},challenge)).status,200);
+  assert.equal((await request('login','POST',{email:'admin0@example.com',password:'incorrect'})).status,401);
+  const failed = (await db.query('SELECT key,attempts FROM login_attempts WHERE key=ANY($1::text[])',[ [emailKey,ipKey] ])).rows;
+  assert.ok(failed.some(row=>row.key===emailKey && row.attempts===1));
+  assert.ok(failed.some(row=>row.key===ipKey && row.attempts>(before.find(row=>row.key===ipKey)?.attempts ?? 0)));
 });
 test('expired codes, repeated guesses, and email failure do not create sessions',async()=>{
   let started = await request('login','POST',{email:'project_manager1@example.com',password:'test-password-123'});

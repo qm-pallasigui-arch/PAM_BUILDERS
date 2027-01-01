@@ -95,6 +95,7 @@ export function Contact() {
   const [success, setSuccess] = useState(false);
   const feedback = useRef<HTMLDivElement>(null);
   const attachmentInput = useRef<HTMLInputElement>(null);
+  const optionalDetails = useRef<HTMLDetailsElement>(null);
   const lock = useRef(false);
   useEffect(() => {
     try {
@@ -106,6 +107,10 @@ export function Contact() {
   useEffect(() => {
     if (error || success) feedback.current?.focus();
   }, [error, success]);
+  useEffect(() => {
+    if (errors.budgetRange || errors.timeline || errors.attachments)
+      optionalDetails.current?.setAttribute("open", "");
+  }, [errors]);
   const change = (key: keyof typeof form, value: string | boolean) => {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: "" }));
@@ -135,6 +140,8 @@ export function Contact() {
         ]),
       );
       setErrors(fields);
+      if (fields.budgetRange || fields.timeline || fields.attachments)
+        optionalDetails.current?.setAttribute("open", "");
       const first = event.currentTarget.elements.namedItem(
         String(parsed.error.issues[0].path[0]),
       );
@@ -411,6 +418,39 @@ export function Contact() {
                     </p>
                     {fieldError("projectLocation")}
                   </div>
+                  <div>
+                    <label htmlFor="message">
+                      Message
+                      <span className="required-mark" aria-hidden="true"> *</span>
+                    </label>
+                    <textarea
+                      id="message"
+                      name="message"
+                      required
+                      maxLength={4000}
+                      rows={4}
+                      placeholder="What would you like built or changed? Include the size, current condition, and your priorities."
+                      value={form.message}
+                      onChange={(event) =>
+                        change("message", event.target.value)
+                      }
+                      aria-invalid={!!errors.message}
+                      aria-describedby={
+                        describedBy("message") ?? "message-help"
+                      }
+                    />
+                    <p
+                      id="message-help"
+                      className="mt-2 text-sm text-stone-600"
+                    >
+                      Describe the work and any other useful context.
+                      Please avoid sensitive personal information.
+                    </p>
+                    {fieldError("message")}
+                  </div>
+                  <details ref={optionalDetails} className="contact-optional-details">
+                    <summary>Optional project details</summary>
+                    <div className="contact-optional-fields">
                   <div className="grid gap-5 sm:grid-cols-2">
                     <div>
                       <label htmlFor="budgetRange">
@@ -494,6 +534,7 @@ export function Contact() {
                             name="timelineDate"
                             type="date"
                             required
+                            onInvalid={() => optionalDetails.current?.setAttribute("open", "")}
                             aria-label="Preferred start date (required)"
                             value={timelineDate(form.timeline)}
                             onChange={(event) =>
@@ -520,6 +561,7 @@ export function Contact() {
                             name="timelineOther"
                             maxLength={180}
                             required
+                            onInvalid={() => optionalDetails.current?.setAttribute("open", "")}
                             placeholder="e.g., After tenant handover in September"
                             value={otherTimelineDetails(form.timeline)}
                             onChange={(event) =>
@@ -626,36 +668,8 @@ export function Contact() {
                     )}
                     {fieldError("attachments")}
                   </div>
-                  <div>
-                    <label htmlFor="message">
-                      Message
-                      <span className="required-mark" aria-hidden="true"> *</span>
-                    </label>
-                    <textarea
-                      id="message"
-                      name="message"
-                      required
-                      maxLength={4000}
-                      rows={4}
-                      placeholder="What would you like built or changed? Include the size, current condition, and your priorities."
-                      value={form.message}
-                      onChange={(event) =>
-                        change("message", event.target.value)
-                      }
-                      aria-invalid={!!errors.message}
-                      aria-describedby={
-                        describedBy("message") ?? "message-help"
-                      }
-                    />
-                    <p
-                      id="message-help"
-                      className="mt-2 text-sm text-stone-600"
-                    >
-                      Describe the work and any other useful context.
-                      Please avoid sensitive personal information.
-                    </p>
-                    {fieldError("message")}
-                  </div>
+                    </div>
+                  </details>
                   <div>
                     <div className="flex items-start gap-3">
                       <input
