@@ -1,4 +1,8 @@
 {
+  "proxy": {
+    "entrypoint": "middleware.ts",
+    "matcher": "/:path*"
+  },
   "rewrites": [
     {
       "source": "/coming-soon",

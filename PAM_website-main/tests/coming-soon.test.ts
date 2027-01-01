@@ -4,6 +4,11 @@ import { readFile } from "node:fs/promises";
 import { comingSoonGate } from "../server/comingSoon/gate";
 import middleware from "../middleware";
 
+test("Vercel explicitly deploys the privacy gate on every route", async () => {
+  const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.deepEqual(config.proxy, { entrypoint: "middleware.ts", matcher: "/:path*" });
+});
+
 const secret = "only-for-tests-".repeat(4);
 const origin = "https://www.pambuilderscorp.com";
 const now = 1800000000;
