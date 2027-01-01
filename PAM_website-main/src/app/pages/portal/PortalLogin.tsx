@@ -9,10 +9,12 @@ import { Label } from "../../components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
 
 export function PortalLogin() {
-  const { user, login } = useAuth();
+  const { user, login, verifyCode } = useAuth();
   const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [awaitingCode, setAwaitingCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -29,7 +31,20 @@ export function PortalLogin() {
     setSubmitting(false);
     if (!result.ok) {
       setError(result.error ?? "Unable to sign in.");
+    } else if (result.codeRequired) {
+      setPassword("");
+      setCode("");
+      setAwaitingCode(true);
     }
+  };
+
+  const handleCodeSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    const result = await verifyCode(code);
+    setSubmitting(false);
+    if (!result.ok) setError(result.error ?? "Unable to verify the code.");
   };
 
   return (
@@ -45,8 +60,8 @@ export function PortalLogin() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Sign in</CardTitle>
-            <CardDescription>Internal use only — PAM Builders staff and engineers.</CardDescription>
+            <CardTitle>{awaitingCode ? "Check your email" : "Sign in"}</CardTitle>
+            <CardDescription>{awaitingCode ? `Enter the six-digit code sent to ${email}. It expires in 10 minutes.` : "Internal use only — PAM Builders staff and engineers."}</CardDescription>
           </CardHeader>
           <CardContent>
             {import.meta.env.MODE === 'demo' && (
@@ -58,14 +73,14 @@ export function PortalLogin() {
                 <p>Site Staff: site@pambuilders.com / site123</p>
               </div>
             )}
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={awaitingCode ? handleCodeSubmit : handleSubmit} className="space-y-4">
               {error && (
-                <div className="flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+                <div role="alert" className="flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
                   <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
-              <div className="space-y-1.5">
+              {!awaitingCode ? <><div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
@@ -86,10 +101,27 @@ export function PortalLogin() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
-              </div>
+              </div></> : <div className="space-y-1.5">
+                <Label htmlFor="login-code">Email code</Label>
+                <Input
+                  id="login-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  required
+                  autoFocus
+                />
+              </div>}
               <Button type="submit" className="w-full bg-amber-300 text-gray-950 hover:bg-amber-200" disabled={submitting}>
-                {submitting ? "Signing in…" : "Sign in"}
+                {submitting ? (awaitingCode ? "Verifying…" : "Sending code…") : (awaitingCode ? "Verify and sign in" : "Continue")}
               </Button>
+              {awaitingCode && <Button type="button" variant="outline" className="w-full" disabled={submitting} onClick={() => { setAwaitingCode(false); setCode(""); setError(null); }}>
+                Back to sign in
+              </Button>}
             </form>
 
 

@@ -5,6 +5,7 @@ export const id = z.coerce.number().int().positive();
 export const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v, 'Invalid calendar date');
 export const password = z.string().min(12).refine(v => Buffer.byteLength(v) <= 72, 'Password must be at most 72 UTF-8 bytes');
 export const loginInput = z.object({ email: z.string().trim().toLowerCase().email().max(150), password: z.string().min(1).max(72) });
+export const loginCodeInput = z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the six-digit code from your email.') });
 export const userInput = z.object({ name: required(150), email: z.string().trim().toLowerCase().email().max(150), password, role: z.enum(['admin','project_manager','site_staff']), status: z.enum(['active','inactive']) });
 export const permitInput = z.object({name:required(200),status:z.enum(['pending','submitted','approved','expired']),reference:text(200),issuedDate:z.union([date,z.literal('')]),expiryDate:z.union([date,z.literal('')]),attachment:z.string().regex(/^$|^\/api\/portal\/assets\/\d+$/)});
 export const projectInput = z.object({ category: text(100).optional(), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(), permits:z.array(permitInput).max(200).optional(), name: required(200), client: text(200), location: text(200), startDate: date, endDate: date.nullable(), budget: z.number().min(0).max(999999999999.99), status: z.enum(['ongoing','on_hold','completed']) });

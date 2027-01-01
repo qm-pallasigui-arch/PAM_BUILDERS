@@ -12,7 +12,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   });
   const result = await response.json().catch(() => ({error: 'The portal API is unavailable. Please try again.'}));
   if (!response.ok) {
-    if (response.status === 401 && path !== 'login' && path !== 'me') window.dispatchEvent(new Event('portal-session-expired'));
+    if (response.status === 401 && path !== 'login' && path !== 'verify-code' && path !== 'me') window.dispatchEvent(new Event('portal-session-expired'));
     throw new ApiError(response.status, result.error ?? 'Request failed.');
   }
   return result as T;

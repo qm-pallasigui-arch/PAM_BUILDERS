@@ -1,9 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { compare, hash } from 'bcryptjs';
 import { put, get, del } from '@vercel/blob';
 import { z, ZodError } from 'zod';
 import { database, transaction, type Database, type Queryable } from './db.js';
-import { HttpError, authenticate, newSession, projectAccess, roles, sameOrigin, sessionToken, setCookie, sign } from './security.js';
+import { HttpError, authenticate, challengeToken, newSession, projectAccess, roles, sameOrigin, sessionToken, setChallengeCookie, setCookie, sign } from './security.js';
+import { sendLoginCode, type SendLoginCode } from './emailCode.js';
 import * as v from './validation.js';
 import * as q from './queries.js';
 import { contentRoute } from './content.js';
@@ -30,7 +32,7 @@ async function validatePermits(db:Queryable,projectId:number,permits:z.infer<typ
     if(permit.attachment)must((await db.query('SELECT id FROM content_assets WHERE id=$1 AND project_id=$2',[Number(permit.attachment.split('/').pop()),projectId])).rows.length,'Upload the permit attachment for this project first.');
   }
 }
-export function createHandler(injected?: Database, storage = { put, get, del }) {
+export function createHandler(injected?: Database, storage = { put, get, del }, sendCode: SendLoginCode = sendLoginCode) {
   return async (req: VercelRequest, res: VercelResponse) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -56,9 +58,52 @@ export function createHandler(injected?: Database, storage = { put, get, del }) 
         // Fixed valid bcrypt hash also performs work for unknown accounts.
         const valid = await compare(input.password, row?.password_hash ?? '$2b$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW');
         if (!row || !valid || row.status !== 'active') throw new HttpError(401, 'Invalid email or password.');
-        await newSession(db, row.id, res);
-        const { password_hash: _, ...user } = row;
-        return res.json({ user });
+        const sendKey = sign(`otp-send:${row.id}`);
+        const sendLimit = await db.query(`INSERT INTO login_attempts(key,attempts,reset_at) VALUES($1,1,now()+interval '15 minutes')
+          ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_attempts.reset_at<=now() THEN 1 ELSE login_attempts.attempts+1 END,
+          reset_at=CASE WHEN login_attempts.reset_at<=now() THEN now()+interval '15 minutes' ELSE login_attempts.reset_at END RETURNING attempts`, [sendKey]);
+        if (sendLimit.rows[0].attempts > 5) throw new HttpError(429, 'Too many codes requested. Try again in 15 minutes.');
+        const token = randomBytes(32).toString('base64url');
+        const code = randomInt(0, 1000000).toString().padStart(6, '0');
+        const tokenHash = sign(token);
+        await db.query('DELETE FROM portal_login_challenges WHERE user_id=$1 OR expires_at<=now()', [row.id]);
+        await db.query("INSERT INTO portal_login_challenges(token_hash,user_id,code_hash,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes')", [tokenHash, row.id, sign(`login-code:${token}:${code}`)]);
+        try {
+          if (!await sendCode(row.email, code)) throw new Error('Email delivery failed');
+        } catch {
+          await db.query('DELETE FROM portal_login_challenges WHERE token_hash=$1', [tokenHash]);
+          throw new HttpError(503, 'Unable to send a sign-in code. Please try again later.');
+        }
+        setChallengeCookie(res, token, 600);
+        return res.status(202).json({ codeRequired: true });
+      }
+      if (path === 'verify-code' && method === 'POST') {
+        const { code } = v.loginCodeInput.parse(req.body);
+        const token = challengeToken(req);
+        if (!token) throw new HttpError(401, 'Your code has expired. Sign in again.');
+        const result = await transaction(db, async tx => {
+          const challenge = (await tx.query(`SELECT c.user_id,c.code_hash,c.attempts,c.expires_at,u.id,u.name,u.email,u.role,u.status
+            FROM portal_login_challenges c JOIN users u ON u.id=c.user_id
+            WHERE c.token_hash=$1 FOR UPDATE OF c,u`, [sign(token)])).rows[0];
+          if (!challenge || challenge.status !== 'active' || new Date(challenge.expires_at).getTime() <= Date.now() || challenge.attempts >= 5) {
+            if (challenge) await tx.query('DELETE FROM portal_login_challenges WHERE token_hash=$1', [sign(token)]);
+            return { user: null, error: 'Your code has expired. Sign in again.' };
+          }
+          const expected = Buffer.from(challenge.code_hash);
+          const actual = Buffer.from(sign(`login-code:${token}:${code}`));
+          if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+            if (challenge.attempts >= 4) await tx.query('DELETE FROM portal_login_challenges WHERE token_hash=$1', [sign(token)]);
+            else await tx.query('UPDATE portal_login_challenges SET attempts=attempts+1 WHERE token_hash=$1', [sign(token)]);
+            return { user: null, error: 'Incorrect code. Check your email and try again.' };
+          }
+          await tx.query('DELETE FROM portal_login_challenges WHERE token_hash=$1', [sign(token)]);
+          await tx.query('DELETE FROM login_attempts WHERE key IN ($1,$2)', [sign(`otp-send:${challenge.user_id}`), sign(`email:${challenge.email.toLowerCase()}`)]);
+          await newSession(tx, challenge.user_id, res, true);
+          const { id, name, email, role, status } = challenge;
+          return { user: { id, name, email, role, status }, error: null };
+        });
+        if (!result.user) throw new HttpError(401, result.error!);
+        return res.json({ user: result.user });
       }
       if (await contentRoute(db,req,res,path)) return;
       const user = await authenticate(db, req);
@@ -122,7 +167,10 @@ export function createHandler(injected?: Database, storage = { put, get, del }) 
             const merged = { ...rows[0], ...input };
             const updated = await tx.query(`UPDATE users SET name=$2,email=$3,role=$4,status=$5,password_hash=COALESCE($6,password_hash) WHERE id=$1 RETURNING ${q.userColumns}`,
               [rowId,merged.name,merged.email,merged.role,merged.status,input.password ? await hash(input.password,12) : null]);
-            if (input.password || input.role || input.status) await tx.query('DELETE FROM portal_sessions WHERE user_id=$1', [rowId]);
+            if (input.password || input.role || input.status || (input.email && input.email !== rows[0].email)) {
+              await tx.query('DELETE FROM portal_sessions WHERE user_id=$1', [rowId]);
+              await tx.query('DELETE FROM portal_login_challenges WHERE user_id=$1', [rowId]);
+            }
             return updated.rows[0];
           });
           return res.json(result);

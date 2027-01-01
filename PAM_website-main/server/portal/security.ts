@@ -21,13 +21,24 @@ export function sessionToken(req: VercelRequest): string | null {
   const actual = Buffer.from(signature);
   return actual.length === expected.length && timingSafeEqual(actual, expected) ? token : null;
 }
-export function setCookie(res: VercelResponse, value: string, maxAge: number) {
-  res.setHeader('Set-Cookie', `pam_session=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`);
+function cookie(name: string, value: string, maxAge: number, path: string) {
+  return `${name}=${value}; Path=${path}; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`;
 }
-export async function newSession(db: Queryable, userId: number, res: VercelResponse) {
+export function setCookie(res: VercelResponse, value: string, maxAge: number, clearChallenge = false) {
+  const session = cookie('pam_session', value, maxAge, '/');
+  res.setHeader('Set-Cookie', clearChallenge ? [session, cookie('pam_login_challenge', '', 0, '/api/portal')] : session);
+}
+export function challengeToken(req: VercelRequest): string | null {
+  const value = req.headers.cookie?.split(';').map(v => v.trim()).find(v => v.startsWith('pam_login_challenge='))?.slice(20);
+  return value && /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
+}
+export function setChallengeCookie(res: VercelResponse, value: string, maxAge: number) {
+  res.setHeader('Set-Cookie', cookie('pam_login_challenge', value, maxAge, '/api/portal'));
+}
+export async function newSession(db: Queryable, userId: number, res: VercelResponse, clearChallenge = false) {
   const token = randomBytes(32).toString('base64url');
   await db.query("INSERT INTO portal_sessions (token_hash,user_id,expires_at) VALUES ($1,$2,now() + interval '8 hours')", [sign(token), userId]);
-  setCookie(res, `${token}.${sign(token)}`, 8 * 3600);
+  setCookie(res, `${token}.${sign(token)}`, 8 * 3600, clearChallenge);
 }
 export async function authenticate(db: Queryable, req: VercelRequest): Promise<PortalUser> {
   const token = sessionToken(req);

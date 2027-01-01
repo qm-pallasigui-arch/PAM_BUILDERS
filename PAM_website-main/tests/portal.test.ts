@@ -23,23 +23,33 @@ const storage = {
   get: async () => ({statusCode:200,blob:{contentType:'image/png'},stream:new ReadableStream({start(controller){controller.enqueue(blobBytes);controller.close();}})}),
   del: async () => {},
 } as unknown as NonNullable<Parameters<typeof createHandler>[1]>;
-const handler = createHandler(db,storage);
+const codes = new Map<string,string>();
+let failEmail = false;
+const handler = createHandler(db,storage,async (email,code) => { if (failEmail) return false; codes.set(email,code); return true; });
 const cookies: Record<string,string> = {};
 async function request(path: string,method='GET',body: unknown={},cookie='',origin='http://localhost') {
   let code = 200; let output: any; const headers: Record<string,string> = {};
   const url = new URL('/api/portal/'+path,'http://localhost');
   const req = {url:url.pathname+url.search,method,body,query:Object.fromEntries(url.searchParams),headers:{host:'localhost',origin,'content-type':'application/json',cookie},socket:{remoteAddress:'127.0.0.1'}} as VercelRequest;
-  const res = {setHeader:(key:string,value:string)=>{headers[key.toLowerCase()]=value;},status:(value:number)=>{code=value;return res;},json:(value:unknown)=>{output=value;return res;},send:(value:unknown)=>{output=value;return res;}} as unknown as VercelResponse;
+  const res = {setHeader:(key:string,value:string|string[])=>{headers[key.toLowerCase()]=Array.isArray(value)?value.join(', '):value;},status:(value:number)=>{code=value;return res;},json:(value:unknown)=>{output=value;return res;},send:(value:unknown)=>{output=value;return res;}} as unknown as VercelResponse;
   await handler(req,res);
   return {status:code,body:output,headers};
+}
+async function loginAndVerify(email:string,password:string) {
+  const started = await request('login','POST',{email,password});
+  assert.equal(started.status,202,JSON.stringify(started.body));
+  assert.equal(started.body.codeRequired,true);
+  const challengeCookie = started.headers['set-cookie'].split(';')[0];
+  const verified = await request('verify-code','POST',{code:codes.get(email)!},challengeCookie);
+  assert.equal(verified.status,200,JSON.stringify(verified.body));
+  return verified;
 }
 before(async () => {
   await pg.exec(await readFile(new URL('../db/schema.sql',import.meta.url),'utf8'));
   const password = await hash('test-password-123',4);
   for (const [index,role] of ['admin','project_manager','site_staff','site_staff'].entries()) {
     await db.query('INSERT INTO users(id,name,email,password_hash,role) VALUES($1,$2,$3,$4,$5)',[index+1,role,role+index+'@example.com',password,role]);
-    const result = await request('login','POST',{email:role+index+'@example.com',password:'test-password-123'});
-    assert.equal(result.status,200);
+    const result = await loginAndVerify(role+index+'@example.com','test-password-123');
     assert.ok(!('password_hash' in result.body.user));
     cookies[index+1]=result.headers['set-cookie'].split(';')[0];
   }
@@ -55,6 +65,40 @@ test('all protected API families reject anonymous callers and forged cookies',as
   for (const path of ['me','users','projects','projects/1','milestones','reports','notifications']) assert.equal((await request(path)).status,401,path);
   assert.equal((await request('me','GET',{},cookies[1]+'forged')).status,401);
   assert.equal((await request('login','POST',{email:'admin0@example.com',password:'wrong'})).status,401);
+});
+test('email code is required before a session and is single-use',async()=>{
+  const started = await request('login','POST',{email:'admin0@example.com',password:'test-password-123'});
+  assert.equal(started.status,202);
+  const challenge = started.headers['set-cookie'].split(';')[0];
+  assert.match(challenge,/^pam_login_challenge=/);
+  assert.equal((await request('me','GET',{},challenge)).status,401);
+  const code = codes.get('admin0@example.com')!;
+  assert.equal((await request('verify-code','POST',{code:'123'},challenge)).status,400);
+  assert.equal((await request('verify-code','POST',{code:code==='000000'?'111111':'000000'},challenge)).status,401);
+  const verified = await request('verify-code','POST',{code},challenge);
+  assert.equal(verified.status,200);
+  assert.match(verified.headers['set-cookie'],/pam_session=/);
+  assert.match(verified.headers['set-cookie'],/pam_login_challenge=;.*Max-Age=0/);
+  assert.equal((await request('me','GET',{},verified.headers['set-cookie'].split(';')[0])).status,200);
+  assert.equal((await request('verify-code','POST',{code},challenge)).status,401);
+});
+test('expired codes, repeated guesses, and email failure do not create sessions',async()=>{
+  let started = await request('login','POST',{email:'project_manager1@example.com',password:'test-password-123'});
+  let challenge = started.headers['set-cookie'].split(';')[0];
+  await db.query("UPDATE portal_login_challenges SET expires_at=now()-interval '1 second' WHERE token_hash IS NOT NULL");
+  assert.equal((await request('verify-code','POST',{code:codes.get('project_manager1@example.com')!},challenge)).status,401);
+  started = await request('login','POST',{email:'project_manager1@example.com',password:'test-password-123'});
+  challenge = started.headers['set-cookie'].split(';')[0];
+  const good = codes.get('project_manager1@example.com')!;
+  const bad = good==='000000'?'111111':'000000';
+  for(let i=0;i<5;i++) assert.equal((await request('verify-code','POST',{code:bad},challenge)).status,401);
+  assert.equal((await request('verify-code','POST',{code:good},challenge)).status,401);
+  failEmail = true;
+  try {
+    const failed = await request('login','POST',{email:'project_manager1@example.com',password:'test-password-123'});
+    assert.equal(failed.status,503);
+    assert.equal((await db.query('SELECT count(*)::int AS count FROM portal_login_challenges WHERE user_id=2')).rows[0].count,0);
+  } finally { failEmail = false; }
 });
 test('CSRF protection rejects cross-origin and missing-origin writes',async()=>{
   for (const origin of ['https://attacker.example','']) assert.equal((await request('logout','POST',{},cookies[1],origin)).status,403);
@@ -135,6 +179,12 @@ test('admin user changes hash passwords, reject duplicates, and revoke sessions'
   assert.ok(!('password_hash' in created.body));
   const stored = (await db.query('SELECT password_hash FROM users WHERE id=$1',[created.body.id])).rows[0];
   assert.ok(stored.password_hash.startsWith('$2'));
+  const pending = await request('login','POST',{email:'new@example.com',password:'safe-test-password-123'});
+  assert.equal(pending.status,202);
+  const pendingCookie = pending.headers['set-cookie'].split(';')[0];
+  assert.equal((await request(`users/${created.body.id}`,'PUT',{email:'recovered@example.com'},cookies[1])).status,200);
+  assert.equal((await request('verify-code','POST',{code:codes.get('new@example.com')!},pendingCookie)).status,401);
+  assert.equal((await request(`users/${created.body.id}`,'PUT',{email:'new@example.com'},cookies[1])).status,200);
   assert.equal((await request('users','POST',{name:'Duplicate',email:'new@example.com',password:'safe-test-password-123',role:'site_staff'},cookies[1])).status,409);
   assert.equal((await request('users/1','PUT',{status:'inactive'},cookies[1])).status,400);
   assert.equal((await request('users/4','PUT',{status:'inactive'},cookies[1])).status,200);
@@ -144,7 +194,7 @@ test('admin user changes hash passwords, reject duplicates, and revoke sessions'
   assert.equal((await request('me','GET',{},cookies[4])).status,401);
 });
 test('logout revokes server session even if the old cookie is replayed',async()=>{
-  const login = await request('login','POST',{email:'site_staff2@example.com',password:'test-password-123'});
+  const login = await loginAndVerify('site_staff2@example.com','test-password-123');
   const cookie = login.headers['set-cookie'].split(';')[0];
   assert.match(login.headers['set-cookie'],/HttpOnly; SameSite=Strict/);
   assert.equal((await request('logout','POST',{},cookie)).status,200);
@@ -191,6 +241,7 @@ test('upgrade migration applies to the original schema and matches fresh install
     assert.equal((await upgrade.query<{approval_status:string}>('SELECT approval_status FROM projects WHERE id=2')).rows[0].approval_status,'pending');
     await upgrade.exec(await readFile(new URL('../db/migrations/005_contact_rate_limits.sql',import.meta.url),'utf8'));
     await upgrade.exec(await readFile(new URL('../db/migrations/006_contact_attachment_uploads.sql',import.meta.url),'utf8'));
+    await upgrade.exec(await readFile(new URL('../db/migrations/007_portal_email_codes.sql',import.meta.url),'utf8'));
     const columns = "SELECT table_name,column_name,data_type FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position";
     assert.deepEqual((await upgrade.query(columns)).rows,(await pg.query(columns)).rows);
   } finally {await upgrade.close();}
@@ -280,7 +331,7 @@ test('permits retain status and attachments on project edits and reject another 
  const edited=await request('projects/1','PUT',{category:'Residential',color:null},cookies[1]);assert.deepEqual(edited.body.permits,[permit]);
  assert.equal((await request('projects/2','PUT',{permits:[permit]},cookies[1])).status,400);
  const path=uploaded.body.url.replace('/api/portal/','');
- const unassignedLogin=await request('login','POST',{email:'new@example.com',password:'safe-test-password-123'});
+ const unassignedLogin=await loginAndVerify('new@example.com','safe-test-password-123');
  const unassignedCookie=unassignedLogin.headers['set-cookie'].split(';')[0];
  assert.equal((await request(path)).status,401);assert.equal((await request(path,'GET',{},unassignedCookie)).status,404);assert.equal((await request(path,'GET',{},cookies[3])).status,200);
  assert.equal((await request('projects/1','PUT',{permits:[{...permit,expiryDate:'2025-01-01'}]},cookies[1])).status,400);
